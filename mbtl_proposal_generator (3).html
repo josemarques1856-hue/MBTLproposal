@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manor by the Lake — Wedding Proposal Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #1a3a2e;
+    --sage: #4a7c62;
+    --gold: #b8973a;
+    --cream: #faf7f2;
+    --parchment: #f0ead8;
+    --ink: #1c2118;
+    --mist: #e8e2d4;
+    --blush: #c9b99a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--cream); color: var(--ink); font-family: 'Jost', sans-serif; font-weight: 300; min-height: 100vh; }
+
+  .header { background: var(--forest); color: var(--cream); text-align: center; padding: 2.5rem 2rem 2rem; position: relative; overflow: hidden; }
+  .header::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 120%, rgba(184,151,58,0.15) 0%, transparent 60%); pointer-events: none; }
+  .logo-line { font-family: 'Jost', sans-serif; font-weight: 300; font-size: 0.65rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.6rem; }
+  .logo { font-family: 'Cormorant Garamond', serif; font-size: clamp(2rem, 5vw, 3rem); font-weight: 400; letter-spacing: 0.08em; color: var(--cream); line-height: 1; }
+  .logo span { color: var(--gold); }
+  .tagline { font-size: 0.6rem; letter-spacing: 0.4em; text-transform: uppercase; color: var(--blush); margin-top: 0.5rem; }
+  .divider-gold { width: 60px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 1rem auto 0; }
+
+  .form-wrapper { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  .section-title { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 400; font-style: italic; color: var(--forest); margin-bottom: 0.25rem; }
+  .section-sub { font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sage); margin-bottom: 1.5rem; }
+
+  .collection-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 2rem; border: 1px solid var(--mist); border-radius: 4px; overflow: hidden; }
+  .tab-btn { padding: 0.9rem 0.75rem; border: none; background: white; cursor: pointer; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sage); transition: all 0.25s; line-height: 1.4; text-align: center; border-right: 1px solid var(--mist); border-bottom: 1px solid var(--mist); }
+  .tab-btn:nth-child(2n) { border-right: none; }
+  .tab-btn:nth-child(3), .tab-btn:nth-child(4) { border-bottom: none; }
+  .tab-btn.active { background: var(--forest); color: var(--cream); }
+  .tab-btn:hover:not(.active) { background: var(--parchment); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field.full { grid-column: 1 / -1; }
+
+  label { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage); }
+  select, input[type="number"], input[type="text"] {
+    appearance: none; background: white; border: 1px solid var(--mist); border-radius: 3px;
+    padding: 0.75rem 1rem; font-family: 'Jost', sans-serif; font-size: 0.9rem; font-weight: 300;
+    color: var(--ink); outline: none; transition: border-color 0.2s; width: 100%;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a7c62' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; padding-right: 2.5rem; cursor: pointer; }
+  select:focus, input:focus { border-color: var(--sage); }
+
+  /* Year selector pill strip */
+  .year-strip { display: flex; gap: 0; margin-bottom: 1.75rem; border: 1px solid var(--mist); border-radius: 4px; overflow: hidden; width: fit-content; }
+  .year-btn { padding: 0.6rem 1.4rem; border: none; background: white; cursor: pointer; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 0.78rem; letter-spacing: 0.12em; color: var(--sage); transition: all 0.2s; border-right: 1px solid var(--mist); }
+  .year-btn:last-child { border-right: none; }
+  .year-btn.active { background: var(--gold); color: white; font-weight: 400; }
+  .year-btn:hover:not(.active) { background: var(--parchment); }
+  .year-btn:disabled { opacity: 0.35; cursor: not-allowed; background: white; color: var(--blush); }
+
+  .hint { font-size: 0.7rem; color: var(--blush); margin-top: -0.2rem; }
+
+  .coll-note { background: var(--parchment); border-left: 3px solid var(--gold); padding: 0.9rem 1.2rem; font-size: 0.8rem; color: var(--forest); border-radius: 0 3px 3px 0; margin-bottom: 1.5rem; line-height: 1.6; display: none; }
+  .coll-note.show { display: block; }
+
+  .generate-btn { display: block; width: 100%; padding: 1.1rem; background: var(--forest); color: var(--cream); border: none; border-radius: 3px; font-family: 'Jost', sans-serif; font-weight: 400; font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; cursor: pointer; transition: background 0.25s; margin-top: 0.5rem; }
+  .generate-btn:hover { background: var(--sage); }
+
+  #proposal-output { margin-top: 3rem; }
+
+  .proposal-card { background: white; border: 1px solid var(--mist); border-top: 4px solid var(--gold); border-radius: 4px; overflow: hidden; animation: fadeUp 0.5s ease both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  .proposal-header { background: var(--forest); color: var(--cream); padding: 2rem 2rem 1.5rem; }
+  .proposal-header .coll-label { font-size: 0.6rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.4rem; }
+  .proposal-header h2 { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 300; font-style: italic; line-height: 1.1; }
+  .proposal-header .event-meta { margin-top: 0.75rem; font-size: 0.8rem; color: var(--blush); letter-spacing: 0.05em; }
+
+  .proposal-body { padding: 2rem; }
+
+  .price-block { margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--mist); }
+  .price-label { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage); margin-bottom: 0.25rem; }
+  .price-main { font-family: 'Cormorant Garamond', serif; font-size: 3rem; font-weight: 300; color: var(--forest); line-height: 1; display: inline; }
+  .price-vat { font-size: 0.72rem; color: var(--blush); margin-left: 0.5rem; }
+
+  .includes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 2rem; margin-bottom: 1.5rem; }
+  @media (max-width: 500px) { .includes-grid { grid-template-columns: 1fr; } }
+
+  .include-item { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.82rem; line-height: 1.5; color: var(--ink); }
+  .include-item::before { content: '∧'; color: var(--gold); font-size: 0.9rem; flex-shrink: 0; margin-top: 0.05rem; }
+
+  .costs-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: 0.85rem; }
+  .costs-table th { text-align: left; font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage); padding: 0.4rem 0.5rem 0.75rem; border-bottom: 1px solid var(--mist); }
+  .costs-table td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--parchment); vertical-align: top; }
+  .costs-table tr:last-child td { border-bottom: none; }
+  .costs-table .amount { font-family: 'Cormorant Garamond', serif; font-size: 1rem; }
+  .costs-table .total-row td { font-weight: 500; padding-top: 0.9rem; border-top: 2px solid var(--forest); border-bottom: none; }
+  .costs-table .total-row .amount { font-size: 1.3rem; color: var(--forest); }
+
+  .booking-note { background: var(--parchment); padding: 1rem 1.25rem; border-radius: 3px; font-size: 0.78rem; line-height: 1.65; color: var(--forest); }
+  .booking-note strong { font-weight: 500; }
+
+  .contact-strip { background: var(--forest); color: var(--blush); text-align: center; padding: 1.25rem; font-size: 0.72rem; letter-spacing: 0.1em; }
+  .contact-strip a { color: var(--gold); text-decoration: none; }
+
+  .error-msg { background: #fff0f0; border: 1px solid #f5c0c0; border-radius: 3px; padding: 1rem 1.25rem; font-size: 0.85rem; color: #a03030; margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-line">Where Heritage Rocks</div>
+  <div class="logo">Manor <span>by the</span> Lake</div>
+  <div class="tagline">Wedding Proposal Generator</div>
+  <div class="divider-gold"></div>
+</div>
+
+<div class="form-wrapper">
+
+  <div class="section-title">Create a Proposal</div>
+  <div class="section-sub">Select a collection and enter the couple's details</div>
+
+  <!-- Collection tabs -->
+  <div class="collection-tabs">
+    <button class="tab-btn active" onclick="setCollection('love')"     id="tab-love">Love Collection</button>
+    <button class="tab-btn"        onclick="setCollection('intimate')" id="tab-intimate">Intimate Collection</button>
+    <button class="tab-btn"        onclick="setCollection('micro')"    id="tab-micro">Manor Micro Collection</button>
+    <button class="tab-btn"        onclick="setCollection('twixmas')"  id="tab-twixmas">Twixmas Elegance</button>
+  </div>
+
+  <!-- Year selector -->
+  <div style="margin-bottom:0.5rem">
+    <label style="display:block;margin-bottom:0.5rem">Wedding Year</label>
+    <div class="year-strip">
+      <button class="year-btn active" onclick="setYear(2026)" id="yr-2026">2026</button>
+      <button class="year-btn"        onclick="setYear(2027)" id="yr-2027">2027</button>
+      <button class="year-btn"        onclick="setYear(2028)" id="yr-2028">2028</button>
+    </div>
+  </div>
+  <div id="year-availability-note" style="font-size:0.72rem;color:var(--blush);margin-bottom:1.5rem;margin-top:0.25rem;"></div>
+
+  <!-- Collection notes -->
+  <div class="coll-note" id="note-intimate"></div>
+  <div class="coll-note" id="note-micro">
+    The <strong>Manor Micro Collection</strong> celebrates intimate weddings based on 18 guests, including exclusive hire of the Manor house and gardens. Available <strong>Monday to Thursday only</strong> from March–December. Additional day guests £150 per person; additional evening guests £20 per person. Optional accommodation (9 bedrooms, 18 guests, breakfast included) available for an additional £2,000.
+  </div>
+  <div class="coll-note" id="note-twixmas">
+    The <strong>Twixmas Elegance Collection</strong> is available on <strong>four specific dates only</strong> — 27th to 30th December 2026. Based on 50 guests, with complimentary Winter Wonderland decorations and Honeymoon Suite. Additional day guests £120 per person; additional evening guests £20 per person.
+  </div>
+
+  <div class="form-grid">
+
+    <div class="field full">
+      <label>Couple's Names</label>
+      <input type="text" id="couple-names" placeholder="e.g. Sophie &amp; James">
+    </div>
+
+    <!-- Day + Month (hidden for Twixmas) -->
+    <div class="field" id="field-day">
+      <label>Day of the Week</label>
+      <select id="day-of-week">
+        <option value="">— Select day —</option>
+        <option value="mon-wed">Monday</option>
+        <option value="mon-wed">Tuesday</option>
+        <option value="mon-wed">Wednesday</option>
+        <option value="thu">Thursday</option>
+        <option value="fri">Friday</option>
+        <option value="sat">Saturday (inc. Bank Holiday Sunday)</option>
+        <option value="sun">Sunday (inc. Bank Holiday Monday)</option>
+      </select>
+    </div>
+
+    <div class="field" id="field-month">
+      <label>Month</label>
+      <select id="month">
+        <option value="">— Select month —</option>
+        <option value="1">January</option>
+        <option value="2">February</option>
+        <option value="3">March</option>
+        <option value="4">April</option>
+        <option value="5">May</option>
+        <option value="6">June</option>
+        <option value="7">July</option>
+        <option value="8">August</option>
+        <option value="9">September</option>
+        <option value="10">October</option>
+        <option value="11">November</option>
+        <option value="12">December</option>
+      </select>
+    </div>
+
+    <!-- Twixmas date picker -->
+    <div class="field full" id="field-twixmas" style="display:none">
+      <label>Wedding Date</label>
+      <select id="twixmas-date">
+        <option value="">— Select a date —</option>
+        <option value="tue-27">Tuesday 27th December 2026 — £9,000</option>
+        <option value="wed-28">Wednesday 28th December 2026 — £9,000</option>
+        <option value="thu-29">Thursday 29th December 2026 — £10,000</option>
+        <option value="fri-30">Friday 30th December 2026 — £10,000</option>
+      </select>
+    </div>
+
+    <div class="field" id="field-day-guests">
+      <label>Total Adult Day Guests <span style="color:var(--blush)">(incl. couple)</span></label>
+      <input type="number" id="day-guests" min="2" placeholder="e.g. 60">
+      <div class="hint" id="day-guests-hint">Base package includes 50 guests. Additional guests at £120 each.</div>
+    </div>
+
+    <div class="field">
+      <label>Additional Evening-Only Guests</label>
+      <input type="number" id="evening-guests" min="0" placeholder="e.g. 40">
+      <div class="hint" id="eve-guests-hint">£20 per additional evening guest.</div>
+    </div>
+
+    <!-- Micro accommodation add-on -->
+    <div class="field full" id="field-micro-accomm" style="display:none">
+      <label>Optional Accommodation Add-on</label>
+      <select id="micro-accomm">
+        <option value="no">No — accommodation not required</option>
+        <option value="yes">Yes — 9 bedrooms for 18 guests incl. breakfast (+£2,000)</option>
+      </select>
+    </div>
+
+  </div>
+
+  <button class="generate-btn" onclick="generateProposal()">Generate Proposal</button>
+  <div id="proposal-output"></div>
+
+</div>
+
+<script>
+  let currentCollection = 'love';
+  let currentYear = 2026;
+
+  /* ══════════════════════════════════════════════════
+     PRICING DATA — keyed by year
+  ══════════════════════════════════════════════════ */
+
+  /*
+   * Love Collection season keys:
+   *  2026: earlyspring(Mar), spring(Apr), maysummer(May/Jun), summer(Jul-Sep),
+   *        autumn(Oct), november(Nov), christmas(Dec)
+   *        Note: no Winter band in 2026 — Jan/Feb not listed
+   *  2027/2028: winter(Jan/Feb/Nov), earlyspring(Mar), spring(Apr),
+   *             earlysummer(May/Jun), summer(Jul-Sep), autumn(Oct), christmas(Dec)
+   */
+  const lovePricesAll = {
+    2026: {
+      dayRates: { extra: 120, evening: 20 },
+      satMinMonths: ['maysummer','summer'], // sat 80-guest minimum season keys
+      prices: {
+        'mon-wed': { earlyspring:7000, spring:8000,  maysummer:9500,  summer:11000, autumn:10500, november:7500,  christmas:10000 },
+        'thu':     { earlyspring:7500, spring:8500,  maysummer:10000, summer:11500, autumn:11000, november:8000,  christmas:10500 },
+        'fri':     { earlyspring:8000, spring:9000,  maysummer:10500, summer:12000, autumn:11500, november:9000,  christmas:14500 },
+        'sat':     { earlyspring:9000, spring:13500, maysummer:15000, summer:16500, autumn:15000, november:11000, christmas:16000 },
+        'sun':     { earlyspring:7500, spring:9000,  maysummer:10500, summer:12000, autumn:11500, november:9500,  christmas:10500 }
+      }
+    },
+    2027: {
+      dayRates: { extra: 125, evening: 22.50 },
+      satMinMonths: ['earlysummer','summer'],
+      friMinMonths: ['earlysummer','summer'], // fri 80-guest minimum in 2027 (^ marked)
+      prices: {
+        'mon-wed': { winter:8250,  earlyspring:9250,  spring:10750, earlysummer:11250, summer:12250, autumn:11250, christmas:11750 },
+        'thu':     { winter:8750,  earlyspring:9750,  spring:11250, earlysummer:11750, summer:13250, autumn:11750, christmas:12250 },
+        'fri':     { winter:10750, earlyspring:11750, spring:13250, earlysummer:14500, summer:15500, autumn:14250, christmas:15250 },
+        'sat':     { winter:11750, earlyspring:12750, spring:14250, earlysummer:16000, summer:17500, autumn:15750, christmas:16750 },
+        'sun':     { winter:10250, earlyspring:10750, spring:11750, earlysummer:13000, summer:14500, autumn:12750, christmas:13250 }
+      }
+    },
+    2028: {
+      dayRates: { extra: 125, evening: 22.50 },
+      satMinMonths: ['earlysummer','summer'],
+      friMinMonths: ['earlysummer','summer'],
+      prices: {
+        'mon-wed': { winter:9000,  earlyspring:10000, spring:11500, earlysummer:12000, summer:13000, autumn:12000, christmas:12500 },
+        'thu':     { winter:9500,  earlyspring:10500, spring:12000, earlysummer:12500, summer:14000, autumn:12500, christmas:13000 },
+        'fri':     { winter:11500, earlyspring:12500, spring:14000, earlysummer:15500, summer:16500, autumn:15000, christmas:16000 },
+        'sat':     { winter:12500, earlyspring:13500, spring:15000, earlysummer:17000, summer:18500, autumn:16500, christmas:17500 },
+        'sun':     { winter:11000, earlyspring:11500, spring:12500, earlysummer:14000, summer:15500, autumn:13500, christmas:14000 }
+      }
+    }
+  };
+
+  /*
+   * Intimate Collection season keys (all years):
+   *  winter(Jan/Feb/Nov), earlyspring(Mar), spring(Apr),
+   *  earlysummer(May/Jun), summer(Jul-Sep), autumn(Oct), christmas(Dec)
+   */
+  const intimatePricesAll = {
+    2026: {
+      dayRates: { extra: 145, evening: 20 },
+      prices: {
+        'mon-wed': { winter:7500, earlyspring:7750, spring:8000, earlysummer:8500, summer:8750, autumn:8500, christmas:8500 },
+        'thu':     { winter:7750, earlyspring:8000, spring:7250, earlysummer:8750, summer:9000, autumn:8750, christmas:9750 },
+        'sun':     { winter:8250, earlyspring:8500, spring:7750, earlysummer:9250, summer:9500, autumn:9250, christmas:10250 }
+      }
+    },
+    2027: {
+      dayRates: { extra: 145, evening: 22.50 },
+      prices: {
+        'mon-wed': { winter:8000, earlyspring:8250, spring:8500, earlysummer:9000, summer:9250, autumn:9000, christmas:9000 },
+        'thu':     { winter:8250, earlyspring:8500, spring:7750, earlysummer:9250, summer:9500, autumn:9250, christmas:10250 },
+        'sun':     { winter:8750, earlyspring:9000, spring:8250, earlysummer:9750, summer:10000, autumn:9750, christmas:10750 }
+      }
+    },
+    2028: {
+      dayRates: { extra: 150, evening: 22.50 },
+      prices: {
+        'mon-wed': { winter:8500, earlyspring:8750, spring:9000, earlysummer:9500, summer:9750, autumn:9500, christmas:9500 },
+        'thu':     { winter:8750, earlyspring:9000, spring:8250, earlysummer:9750, summer:10000, autumn:9750, christmas:10750 },
+        'sun':     { winter:9250, earlyspring:9500, spring:8750, earlysummer:10250, summer:10500, autumn:10250, christmas:11250 }
+      }
+    }
+  };
+
+  // Micro + Twixmas — 2026 only
+  const microPrices = { marapr:5700, mayjun:6200, julysep:6700, october:6500, november:5500, december:6700 };
+  const twixmasPrices = { 'tue-27':9000, 'wed-28':9000, 'thu-29':10000, 'fri-30':10000 };
+  const twixmasLabels = {
+    'tue-27':'Tuesday 27th December 2026', 'wed-28':'Wednesday 28th December 2026',
+    'thu-29':'Thursday 29th December 2026', 'fri-30':'Friday 30th December 2026'
+  };
+
+  /* ══════════════════════════════════════════════════
+     SEASON HELPERS
+  ══════════════════════════════════════════════════ */
+
+  // Love 2026 uses different season keys than 2027/28
+  function loveSeason(m, year) {
+    if (year === 2026) {
+      if(m===3)return'earlyspring'; if(m===4)return'spring';
+      if(m===5||m===6)return'maysummer'; if(m>=7&&m<=9)return'summer';
+      if(m===10)return'autumn'; if(m===11)return'november'; if(m===12)return'christmas';
+      return null; // Jan/Feb not in 2026 Love
+    } else {
+      if(m===1||m===2||m===11)return'winter'; if(m===3)return'earlyspring';
+      if(m===4)return'spring'; if(m===5||m===6)return'earlysummer';
+      if(m>=7&&m<=9)return'summer'; if(m===10)return'autumn'; if(m===12)return'christmas';
+      return null;
+    }
+  }
+  function loveSeasonLabel(m, year) {
+    if (year === 2026) {
+      if(m===3)return'Early Spring (March)'; if(m===4)return'Spring (April)';
+      if(m===5||m===6)return'Summer (May/June)'; if(m>=7&&m<=9)return'Summer (July–September)';
+      if(m===10)return'Autumn (October)'; if(m===11)return'Autumn (November)';
+      if(m===12)return'Christmas (December)'; return null;
+    } else {
+      if(m===1||m===2||m===11)return'Winter'; if(m===3)return'Early Spring (March)';
+      if(m===4)return'Spring (April)'; if(m===5||m===6)return'Early Summer (May/June)';
+      if(m>=7&&m<=9)return'Summer (July–September)'; if(m===10)return'Autumn (October)';
+      if(m===12)return'Christmas (December)'; return null;
+    }
+  }
+
+  function intimateSeason(m) {
+    if(m===1||m===2||m===11)return'winter'; if(m===3)return'earlyspring';
+    if(m===4)return'spring'; if(m===5||m===6)return'earlysummer';
+    if(m>=7&&m<=9)return'summer'; if(m===10)return'autumn'; if(m===12)return'christmas';
+    return null;
+  }
+  function intimateSeasonLabel(m) {
+    if(m===1||m===2||m===11)return'Winter'; if(m===3)return'Early Spring';
+    if(m===4)return'Spring'; if(m===5||m===6)return'Early Summer';
+    if(m>=7&&m<=9)return'Summer'; if(m===10)return'Autumn'; if(m===12)return'Christmas';
+    return null;
+  }
+
+  function microSeason(m) {
+    if(m===3||m===4)return'marapr'; if(m===5||m===6)return'mayjun';
+    if(m>=7&&m<=9)return'julysep'; if(m===10)return'october';
+    if(m===11)return'november'; if(m===12)return'december'; return null;
+  }
+  function microSeasonLabel(m) {
+    if(m===3||m===4)return'March–April'; if(m===5||m===6)return'May–June';
+    if(m>=7&&m<=9)return'July–September'; if(m===10)return'October';
+    if(m===11)return'November'; if(m===12)return'December'; return null;
+  }
+
+  const monthNames=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+  const fmt = n => '£' + n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+  function getSelectedDayLabel() {
+    const s = document.getElementById('day-of-week');
+    return s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : '';
+  }
+
+  /* ══════════════════════════════════════════════════
+     INCLUDES LISTS
+  ══════════════════════════════════════════════════ */
+  const loveIncludes = [
+    'Exclusive hire of the Manor, estate and gardens',
+    'Choice of ceremony spaces (indoor or outdoor)',
+    'Glass of sparkling wine or OJ following ceremony',
+    'Three-course Wedding Banquet',
+    'Half a bottle of house wine per guest',
+    'Glass of sparkling wine for speeches',
+    'White table linen, tableware and glassware',
+    'Complimentary Honeymoon Suite stay',
+    'Still and sparkling water',
+    'Evening food',
+    'Dedicated Wedding Coordinator',
+    'Waiting and bar staff & complimentary parking'
+  ];
+  const intimateIncludes = [
+    'Exclusive hire of the Manor, estate and gardens',
+    'Personal Wedding Planner',
+    'Chef\'s selection of canapés',
+    'Champagne reception after ceremony',
+    'Exquisite four-course wedding breakfast',
+    'Half a bottle of premium wine per guest',
+    'Champagne to toast speeches',
+    'Still and sparkling water & tea/coffee',
+    'Evening food',
+    'White table linen, crockery, cutlery and service',
+    'Accommodation for 24 guests in 12 luxury bedrooms',
+    'Upgrades available on food, drink & more'
+  ];
+  const microIncludes = [
+    'Exclusive hire of the Manor house and gardens',
+    'Mocktail per guest on arrival',
+    'Glass of Champagne after ceremony',
+    'Chef\'s selection of canapés after ceremony',
+    'Exquisite four-course wedding breakfast',
+    'Half a bottle of premium wine per guest',
+    'Champagne to toast speeches',
+    'Still and sparkling water & tea/coffee',
+    'An evening cocktail per guest',
+    'Grazing station during the evening',
+    'White table linen, crockery, cutlery and service',
+    'Upgrades available on food & drink'
+  ];
+  const twixmasIncludes = [
+    'Exclusive hire of the Manor, estate and gardens',
+    'Choice of ceremony spaces',
+    'Mulled wine or Warm Apple following ceremony',
+    'Three-course Wedding Banquet',
+    'Half a bottle of house wine per guest',
+    'Glass of sparkling wine for speeches',
+    'White table linen, tableware and glassware',
+    'Complimentary Honeymoon Suite stay',
+    'Still and sparkling water',
+    'Evening food',
+    'Dedicated Wedding Coordinator',
+    'Waiting and bar staff & complimentary parking',
+    'Complimentary Winter Wonderland Decorations'
+  ];
+
+  /* ══════════════════════════════════════════════════
+     YEAR SWITCHER
+  ══════════════════════════════════════════════════ */
+  function setYear(y) {
+    currentYear = y;
+    [2026,2027,2028].forEach(yr => {
+      const btn = document.getElementById('yr-'+yr);
+      btn.classList.toggle('active', yr===y);
+    });
+    updateYearAvailability();
+    updateHints();
+    document.getElementById('proposal-output').innerHTML = '';
+  }
+
+  function updateYearAvailability() {
+    const note = document.getElementById('year-availability-note');
+    const col  = currentCollection;
+    if ((col==='micro'||col==='twixmas') && currentYear!==2026) {
+      note.textContent = 'This collection is only available for 2026. Please select 2026 or choose a different collection.';
+      note.style.color = '#a03030';
+    } else if (col==='love' && currentYear===2026 && (parseInt(document.getElementById('month').value)===1 || parseInt(document.getElementById('month').value)===2)) {
+      note.textContent = 'The Love Collection 2026 does not have pricing for January or February.';
+      note.style.color = '#a03030';
+    } else {
+      note.textContent = '';
+    }
+  }
+
+  /* ══════════════════════════════════════════════════
+     COLLECTION SWITCHER
+  ══════════════════════════════════════════════════ */
+  function setCollection(c) {
+    currentCollection = c;
+    ['love','intimate','micro','twixmas'].forEach(id => {
+      document.getElementById('tab-'+id).classList.toggle('active', id===c);
+    });
+
+    // Notes
+    document.getElementById('note-intimate').classList.toggle('show', c==='intimate');
+    document.getElementById('note-micro').classList.toggle('show', c==='micro');
+    document.getElementById('note-twixmas').classList.toggle('show', c==='twixmas');
+
+    // Update intimate note text based on year
+    refreshIntimateNote();
+
+    const isTwixmas = c==='twixmas';
+    document.getElementById('field-day').style.display          = isTwixmas ? 'none' : '';
+    document.getElementById('field-month').style.display        = isTwixmas ? 'none' : '';
+    document.getElementById('field-twixmas').style.display      = isTwixmas ? '' : 'none';
+    document.getElementById('field-micro-accomm').style.display = (c==='micro') ? '' : 'none';
+
+    // Disable year buttons not applicable
+    [2026,2027,2028].forEach(yr => {
+      const btn = document.getElementById('yr-'+yr);
+      const hasData = (c==='love'||c==='intimate') || yr===2026;
+      btn.disabled = !hasData;
+      if (btn.disabled && currentYear===yr) {
+        setYear(2026);
+      }
+    });
+
+    // Reset selects + rebuild day options
+    document.getElementById('day-of-week').value = '';
+    document.getElementById('month').value        = '';
+    document.getElementById('twixmas-date').value = '';
+
+    const dayOpts = document.getElementById('day-of-week').options;
+    for (let o of dayOpts) {
+      if (!o.value) continue;
+      const v = o.value;
+      let show = true;
+      if ((c==='intimate') && (v==='fri'||v==='sat')) show = false;
+      if ((c==='micro')    && (v==='fri'||v==='sat'||v==='sun')) show = false;
+      o.style.display = show ? '' : 'none';
+    }
+
+    updateHints();
+    updateYearAvailability();
+    document.getElementById('proposal-output').innerHTML = '';
+  }
+
+  function refreshIntimateNote() {
+    const yr = currentYear;
+    const rates = intimatePricesAll[yr] ? intimatePricesAll[yr].dayRates : intimatePricesAll[2026].dayRates;
+    document.getElementById('note-intimate').innerHTML =
+      `The <strong>Intimate Collection</strong> is designed for up to 24 guests and includes accommodation for all guests in 12 luxury bedrooms. Available <strong>Sunday to Thursday only</strong>. Additional day guests ${fmt(rates.extra)} per person; additional evening guests ${fmt(rates.evening)} per person.`;
+  }
+
+  function updateHints() {
+    const c  = currentCollection;
+    const yr = currentYear;
+    const lR = lovePricesAll[yr]     ? lovePricesAll[yr].dayRates     : lovePricesAll[2026].dayRates;
+    const iR = intimatePricesAll[yr] ? intimatePricesAll[yr].dayRates : intimatePricesAll[2026].dayRates;
+    const hints = {
+      love:     `Base package includes 50 guests. Additional guests at ${fmt(lR.extra)} each.`,
+      intimate: `Base package includes 24 guests. Additional guests at ${fmt(iR.extra)} each.`,
+      micro:    'Base package includes 18 guests. Additional guests at £150 each.',
+      twixmas:  'Base package includes 50 guests. Additional guests at £120 each.'
+    };
+    document.getElementById('day-guests-hint').textContent = hints[c];
+
+    const eveRate = (c==='love') ? lR.evening : (c==='intimate') ? iR.evening : 20;
+    document.getElementById('eve-guests-hint').textContent = `${fmt(eveRate)} per additional evening guest.`;
+  }
+
+  /* ══════════════════════════════════════════════════
+     GENERATE
+  ══════════════════════════════════════════════════ */
+  function generateProposal() {
+    const out       = document.getElementById('proposal-output');
+    const names     = document.getElementById('couple-names').value.trim() || 'Your Wedding';
+    const day       = document.getElementById('day-of-week').value;
+    const month     = parseInt(document.getElementById('month').value)||0;
+    const dayGuests = parseInt(document.getElementById('day-guests').value)||0;
+    const eveGuests = parseInt(document.getElementById('evening-guests').value)||0;
+    const twixDate  = document.getElementById('twixmas-date').value;
+    const microAcco = document.getElementById('micro-accomm').value;
+
+    /* ── TWIXMAS (2026 only) ── */
+    if (currentCollection==='twixmas') {
+      if (currentYear!==2026) { out.innerHTML='<div class="error-msg">The Twixmas Elegance Collection is only available for 2026.</div>'; return; }
+      if (!twixDate||!dayGuests) { out.innerHTML='<div class="error-msg">Please select a date and enter the number of day guests.</div>'; return; }
+      const base=twixmasPrices[twixDate];
+      const exD=Math.max(0,dayGuests-50), exDc=exD*120, exEc=eveGuests*20;
+      render({ out, names,
+        collLabel:'Twixmas Elegance Collection 2026',
+        metaLine:`${twixmasLabels[twixDate]} · ${dayGuests} day guests${eveGuests?' · '+eveGuests+' evening guests':''}`,
+        packagePrice:base, packageDesc:`Twixmas Elegance Collection — ${twixmasLabels[twixDate]}`,
+        exDayCount:exD, exDayRate:120, exDayCost:exDc,
+        eveGuests, exEveCost:exEc, total:base+exDc+exEc, includes:twixmasIncludes, extras:[]
+      }); return;
+    }
+
+    /* ── MICRO (2026 only) ── */
+    if (currentCollection==='micro') {
+      if (currentYear!==2026) { out.innerHTML='<div class="error-msg">The Manor Micro Collection is only available for 2026.</div>'; return; }
+      if (!day||!month||!dayGuests) { out.innerHTML='<div class="error-msg">Please select a day, month, and enter the number of day guests.</div>'; return; }
+      if (day==='fri'||day==='sat'||day==='sun') { out.innerHTML='<div class="error-msg">The Manor Micro Collection is only available Monday to Thursday.</div>'; return; }
+      const s=microSeason(month);
+      if (!s) { out.innerHTML='<div class="error-msg">The Manor Micro Collection is not available in January or February.</div>'; return; }
+      const base=microPrices[s];
+      const exD=Math.max(0,dayGuests-18), exDc=exD*150, exEc=eveGuests*20;
+      const extras = microAcco==='yes' ? [{label:'Accommodation — 9 bedrooms for 18 guests incl. breakfast', amount:2000}] : [];
+      const addOns = extras.reduce((t,n)=>t+n.amount,0);
+      render({ out, names,
+        collLabel:'Manor Micro Collection 2026',
+        metaLine:`${getSelectedDayLabel()} · ${monthNames[month]} · ${dayGuests} day guests${eveGuests?' · '+eveGuests+' evening guests':''}`,
+        packagePrice:base, packageDesc:`Manor Micro Collection 2026 (${getSelectedDayLabel()}, ${monthNames[month]} — ${microSeasonLabel(month)})`,
+        exDayCount:exD, exDayRate:150, exDayCost:exDc,
+        eveGuests, exEveCost:exEc, total:base+exDc+exEc+addOns, includes:microIncludes, extras
+      }); return;
+    }
+
+    /* ── LOVE & INTIMATE ── */
+    if (!day||!month||!dayGuests) { out.innerHTML='<div class="error-msg">Please select a day, month, and enter the number of day guests.</div>'; return; }
+    const dayLabel = getSelectedDayLabel();
+
+    if (currentCollection==='love') {
+      const cfg = lovePricesAll[currentYear];
+      const s   = loveSeason(month, currentYear);
+      if (!s) {
+        out.innerHTML=`<div class="error-msg">The Love Collection ${currentYear} does not have pricing for ${monthNames[month]}. Please select a different month.</div>`;
+        return;
+      }
+      const dp = cfg.prices[day];
+      if (!dp||dp[s]===undefined) { out.innerHTML='<div class="error-msg">Pricing not available for this combination.</div>'; return; }
+      const base = dp[s];
+
+      // Sat 80-guest minimum
+      if (day==='sat' && cfg.satMinMonths.includes(s) && dayGuests<80) {
+        out.innerHTML='<div class="error-msg">Saturday bookings in May–September require a minimum of 80 adult day guests. Please increase the guest count to proceed.</div>'; return;
+      }
+      // Fri 80-guest minimum (2027/2028)
+      if (day==='fri' && cfg.friMinMonths && cfg.friMinMonths.includes(s) && dayGuests<80) {
+        out.innerHTML='<div class="error-msg">Friday bookings in May–June and July–September require a minimum of 80 adult day guests for this year. Please increase the guest count to proceed.</div>'; return;
+      }
+
+      const {extra:exRate, evening:evRate} = cfg.dayRates;
+      const exD=Math.max(0,dayGuests-50), exDc=exD*exRate, exEc=eveGuests*evRate;
+      render({ out, names,
+        collLabel:`Love Collection ${currentYear}`,
+        metaLine:`${dayLabel} · ${monthNames[month]} · ${dayGuests} day guests${eveGuests?' · '+eveGuests+' evening guests':''}`,
+        packagePrice:base, packageDesc:`Love Collection ${currentYear} (${dayLabel}, ${monthNames[month]} — ${loveSeasonLabel(month, currentYear)})`,
+        exDayCount:exD, exDayRate:exRate, exDayCost:exDc,
+        eveGuests, exEveCost:exEc, total:base+exDc+exEc, includes:loveIncludes, extras:[],
+        eveRateLabel: fmt(evRate)
+      }); return;
+    }
+
+    if (currentCollection==='intimate') {
+      if (day==='fri'||day==='sat') { out.innerHTML='<div class="error-msg">The Intimate Collection is only available Sunday to Thursday.</div>'; return; }
+      const cfg = intimatePricesAll[currentYear];
+      const s   = intimateSeason(month);
+      if (!s) { out.innerHTML='<div class="error-msg">Pricing not available for this month.</div>'; return; }
+      const dp = cfg.prices[day];
+      if (!dp||dp[s]===undefined) { out.innerHTML='<div class="error-msg">Pricing not available for this combination.</div>'; return; }
+      const base = dp[s];
+      const {extra:exRate, evening:evRate} = cfg.dayRates;
+      const exD=Math.max(0,dayGuests-24), exDc=exD*exRate, exEc=eveGuests*evRate;
+      render({ out, names,
+        collLabel:`Intimate Collection ${currentYear}`,
+        metaLine:`${dayLabel} · ${monthNames[month]} · ${dayGuests} day guests${eveGuests?' · '+eveGuests+' evening guests':''}`,
+        packagePrice:base, packageDesc:`Intimate Collection ${currentYear} (${dayLabel}, ${monthNames[month]} — ${intimateSeasonLabel(month)})`,
+        exDayCount:exD, exDayRate:exRate, exDayCost:exDc,
+        eveGuests, exEveCost:exEc, total:base+exDc+exEc, includes:intimateIncludes, extras:[],
+        eveRateLabel: fmt(evRate)
+      });
+    }
+  }
+
+  /* ══════════════════════════════════════════════════
+     RENDER
+  ══════════════════════════════════════════════════ */
+  function render({out,names,collLabel,metaLine,packagePrice,packageDesc,exDayCount,exDayRate,exDayCost,eveGuests,exEveCost,total,includes,extras,eveRateLabel}) {
+    const eveLabel = eveRateLabel || '£20.00';
+    const includeHTML = includes.map(i=>`<div class="include-item">${i}</div>`).join('');
+    const extrasRows  = extras.map(n=>`<tr><td>${n.label}</td><td style="text-align:right" class="amount">${fmt(n.amount)}</td></tr>`).join('');
+    const costsRows = `
+      <tr><td>${packageDesc}</td><td style="text-align:right" class="amount">${fmt(packagePrice)}</td></tr>
+      ${exDayCount>0?`<tr><td>${exDayCount} additional day guest${exDayCount>1?'s':''} × ${fmt(exDayRate)}</td><td style="text-align:right" class="amount">${fmt(exDayCost)}</td></tr>`:''}
+      ${eveGuests>0?`<tr><td>${eveGuests} additional evening guest${eveGuests>1?'s':''} × ${eveLabel}</td><td style="text-align:right" class="amount">${fmt(exEveCost)}</td></tr>`:''}
+      ${extrasRows}
+      <tr class="total-row"><td><strong>Estimated Total</strong></td><td style="text-align:right" class="amount"><strong>${fmt(total)}</strong></td></tr>`;
+
+    out.innerHTML = `
+      <div class="proposal-card">
+        <div class="proposal-header">
+          <div class="coll-label">${collLabel}</div>
+          <h2>${names}</h2>
+          <div class="event-meta">${metaLine}</div>
+        </div>
+        <div class="proposal-body">
+          <div class="price-block">
+            <div class="price-label">Estimated investment</div>
+            <span class="price-main">${fmt(total)}</span><span class="price-vat">inc. VAT</span>
+          </div>
+          <div style="margin-bottom:1.5rem">
+            <div class="section-title" style="font-size:1.1rem;margin-bottom:.75rem">What's included</div>
+            <div class="includes-grid">${includeHTML}</div>
+          </div>
+          <div style="margin-bottom:1.5rem">
+            <div class="section-title" style="font-size:1.1rem;margin-bottom:.75rem">Cost breakdown</div>
+            <table class="costs-table">
+              <thead><tr><th>Item</th><th style="text-align:right">Amount</th></tr></thead>
+              <tbody>${costsRows}</tbody>
+            </table>
+          </div>
+          <div class="booking-note">
+            <strong>To secure your date</strong>, a non-refundable reservation payment of <strong>£500</strong> is required.
+            All prices are inclusive of VAT. This proposal is an estimate based on the details provided and is subject to our standard terms and conditions. Upgrades to food, drink and entertainment are available — speak to your Wedding Coordinator for details.
+          </div>
+        </div>
+        <div class="contact-strip">
+          <a href="mailto:weddings@manorbythelake.co.uk">weddings@manorbythelake.co.uk</a> &nbsp;·&nbsp; 01242 245 071 &nbsp;·&nbsp; <a href="https://www.manorbythelake.co.uk">www.manorbythelake.co.uk</a>
+        </div>
+      </div>`;
+    out.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  // Init
+  refreshIntimateNote();
+  updateHints();
+</script>
+</body>
+</html>
