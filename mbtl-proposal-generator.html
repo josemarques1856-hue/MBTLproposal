@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manor by the Lake — Wedding Proposal Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --forest: #1a3a2e; --sage: #4a7c62; --gold: #b8973a;
+    --cream: #faf7f2; --parchment: #f0ead8; --ink: #1c2118;
+    --mist: #e8e2d4; --blush: #c9b99a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--cream); color: var(--ink); font-family: 'Jost', sans-serif; font-weight: 300; min-height: 100vh; }
+
+  .header { background: var(--forest); color: var(--cream); text-align: center; padding: 2.5rem 2rem 2rem; position: relative; overflow: hidden; }
+  .header::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 120%, rgba(184,151,58,0.15) 0%, transparent 60%); pointer-events: none; }
+  .logo-line { font-family: 'Jost', sans-serif; font-weight: 300; font-size: 0.65rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.6rem; }
+  .logo { font-family: 'Cormorant Garamond', serif; font-size: clamp(2rem,5vw,3rem); font-weight: 400; letter-spacing: 0.08em; color: var(--cream); line-height: 1; }
+  .logo span { color: var(--gold); }
+  .tagline { font-size: 0.6rem; letter-spacing: 0.4em; text-transform: uppercase; color: var(--blush); margin-top: 0.5rem; }
+  .divider-gold { width: 60px; height: 1px; background: linear-gradient(90deg,transparent,var(--gold),transparent); margin: 1rem auto 0; }
+
+  .form-wrapper { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  .section-title { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 400; font-style: italic; color: var(--forest); margin-bottom: 0.25rem; }
+  .section-sub { font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sage); margin-bottom: 1.5rem; }
+
+  .collection-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 2rem; border: 1px solid var(--mist); border-radius: 4px; overflow: hidden; }
+  .tab-btn { padding: 0.9rem 0.5rem; border: none; background: white; cursor: pointer; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sage); transition: all 0.25s; line-height: 1.4; text-align: center; border-right: 1px solid var(--mist); border-bottom: 1px solid var(--mist); }
+  .tab-btn:nth-child(3n) { border-right: none; }
+  .tab-btn:nth-child(4), .tab-btn:nth-child(5), .tab-btn:nth-child(6) { border-bottom: none; }
+  .tab-btn:nth-child(6) { border-right: none; }
+  .tab-btn.active { background: var(--forest); color: var(--cream); }
+  .tab-btn:hover:not(.active) { background: var(--parchment); }
+
+  .year-strip { display: flex; margin-bottom: 1.75rem; border: 1px solid var(--mist); border-radius: 4px; overflow: hidden; width: fit-content; }
+  .year-btn { padding: 0.6rem 1.4rem; border: none; background: white; cursor: pointer; font-family: 'Jost', sans-serif; font-weight: 300; font-size: 0.78rem; letter-spacing: 0.12em; color: var(--sage); transition: all 0.2s; border-right: 1px solid var(--mist); }
+  .year-btn:last-child { border-right: none; }
+  .year-btn.active { background: var(--gold); color: white; font-weight: 400; }
+  .year-btn:hover:not(.active) { background: var(--parchment); }
+  .year-btn:disabled { opacity: 0.35; cursor: not-allowed; background: white; color: var(--blush); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field.full { grid-column: 1 / -1; }
+  .form-section-label { font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--blush); padding: 0.6rem 0 0.2rem; border-top: 1px solid var(--mist); grid-column: 1 / -1; margin-top: 0.25rem; }
+
+  label { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage); }
+  select, input[type="number"], input[type="text"], input[type="email"], input[type="tel"] {
+    appearance: none; background: white; border: 1px solid var(--mist); border-radius: 3px;
+    padding: 0.75rem 1rem; font-family: 'Jost', sans-serif; font-size: 0.9rem; font-weight: 300;
+    color: var(--ink); outline: none; transition: border-color 0.2s; width: 100%;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a7c62' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; padding-right: 2.5rem; cursor: pointer; }
+  select:focus, input:focus { border-color: var(--sage); }
+
+  .hint { font-size: 0.7rem; color: var(--blush); margin-top: -0.2rem; }
+  .coll-note { background: var(--parchment); border-left: 3px solid var(--gold); padding: 0.9rem 1.2rem; font-size: 0.8rem; color: var(--forest); border-radius: 0 3px 3px 0; margin-bottom: 1.5rem; line-height: 1.6; display: none; }
+  .coll-note.show { display: block; }
+
+  .generate-btn { display: block; width: 100%; padding: 1.1rem; background: var(--forest); color: var(--cream); border: none; border-radius: 3px; font-family: 'Jost', sans-serif; font-weight: 400; font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; cursor: pointer; transition: background 0.25s; margin-top: 0.5rem; }
+  .generate-btn:hover { background: var(--sage); }
+
+  #proposal-output { margin-top: 3rem; }
+
+  .proposal-card { background: white; border: 1px solid var(--mist); border-top: 4px solid var(--gold); border-radius: 4px; overflow: hidden; animation: fadeUp 0.5s ease both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  .proposal-header { background: var(--forest); color: var(--cream); padding: 2rem 2rem 1.5rem; }
+  .proposal-header .coll-label { font-size: 0.6rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.4rem; }
+  .proposal-header h2 { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 300; font-style: italic; line-height: 1.1; }
+  .proposal-header .event-meta { margin-top: 0.75rem; font-size: 0.8rem; color: var(--blush); letter-spacing: 0.05em; }
+  .proposal-header .contact-meta { margin-top: 0.4rem; font-size: 0.75rem; color: rgba(201,185,154,0.7); }
+  .proposal-header .event-desc { margin-top: 0.9rem; font-size: 0.78rem; color: rgba(201,185,154,0.8); line-height: 1.65; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.75rem; }
+
+  .proposal-body { padding: 2rem; }
+  .price-block { margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--mist); }
+  .price-label { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage); margin-bottom: 0.25rem; }
+  .price-main { font-family: 'Cormorant Garamond', serif; font-size: 3rem; font-weight: 300; color: var(--forest); line-height: 1; display: inline; }
+  .price-vat { font-size: 0.72rem; color: var(--blush); margin-left: 0.5rem; }
+
+  .includes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 2rem; margin-bottom: 1.5rem; }
+  @media (max-width: 500px) { .includes-grid { grid-template-columns: 1fr; } }
+  .include-item { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.82rem; line-height: 1.5; color: var(--ink); }
+  .include-item::before { content: '∧'; color: var(--gold); font-size: 0.9rem; flex-shrink: 0; margin-top: 0.05rem; }
+
+  .costs-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: 0.85rem; }
+  .costs-table th { text-align: left; font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage); padding: 0.4rem 0.5rem 0.75rem; border-bottom: 1px solid var(--mist); }
+  .costs-table td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--parchment); vertical-align: top; }
+  .costs-table tr:last-child td { border-bottom: none; }
+  .costs-table .amount { font-family: 'Cormorant Garamond', serif; font-size: 1rem; }
+  .costs-table .total-row td { font-weight: 500; padding-top: 0.9rem; border-top: 2px solid var(--forest); border-bottom: none; }
+  .costs-table .total-row .amount { font-size: 1.3rem; color: var(--forest); }
+
+  .booking-note { background: var(--parchment); padding: 1rem 1.25rem; border-radius: 3px; font-size: 0.78rem; line-height: 1.65; color: var(--forest); }
+  .booking-note strong { font-weight: 500; }
+  .contact-strip { background: var(--forest); color: var(--blush); text-align: center; padding: 1.25rem; font-size: 0.72rem; letter-spacing: 0.1em; }
+  .contact-strip a { color: var(--gold); text-decoration: none; }
+
+  .proposal-actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; flex-wrap: wrap; }
+  .action-btn { flex: 1; min-width: 160px; padding: 0.9rem 1rem; border: none; border-radius: 3px; font-family: 'Jost', sans-serif; font-weight: 400; font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .action-btn.pdf { background: var(--forest); color: var(--cream); }
+  .action-btn.pdf:hover { background: var(--sage); }
+  .action-btn.email { background: white; color: var(--forest); border: 1.5px solid var(--forest); }
+  .action-btn.email:hover:not(:disabled) { background: var(--parchment); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .error-msg { background: #fff0f0; border: 1px solid #f5c0c0; border-radius: 3px; padding: 1rem 1.25rem; font-size: 0.85rem; color: #a03030; margin-top: 1.5rem; }
+
+  /* ── PRINT STYLES ── */
+  @media print {
+    @page { margin: 12mm; size: A4; }
+    body { background: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .header, .form-wrapper > *:not(#proposal-output) { display: none !important; }
+    #proposal-output { margin-top: 0 !important; }
+    .proposal-card { border: none !important; animation: none !important; box-shadow: none !important; }
+    .proposal-actions { display: none !important; }
+    .proposal-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .includes-grid { grid-template-columns: 1fr 1fr !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-line">Where Heritage Rocks</div>
+  <div class="logo">Manor <span>by the</span> Lake</div>
+  <div class="tagline">Wedding Proposal Generator</div>
+  <div class="divider-gold"></div>
+</div>
+
+<div class="form-wrapper">
+
+  <div class="section-title">Create a Proposal</div>
+  <div class="section-sub">Select a collection and enter the couple's details</div>
+  <div style="font-size:0.78rem;color:var(--sage);background:var(--parchment);border-left:3px solid var(--gold);padding:0.75rem 1rem;border-radius:0 3px 3px 0;margin-bottom:1.5rem;line-height:1.6;">
+    This is just a proposal and does not confirm availability, please contact the team to confirm available dates.
+  </div>
+
+  <div class="collection-tabs">
+    <button class="tab-btn active" onclick="setCollection('love')"     id="tab-love">Love Collection</button>
+    <button class="tab-btn"        onclick="setCollection('intimate')" id="tab-intimate">Intimate Collection</button>
+    <button class="tab-btn"        onclick="setCollection('asian')"    id="tab-asian">Asian Collection</button>
+    <button class="tab-btn"        onclick="setCollection('micro')"    id="tab-micro">Manor Micro Collection</button>
+    <button class="tab-btn"        onclick="setCollection('twixmas')"  id="tab-twixmas">Wonderful Dates Available 2026</button>
+    <button class="tab-btn"        onclick="setCollection('dryhire')"  id="tab-dryhire">Dry Hire Collection</button>
+  </div>
+
+  <div style="margin-bottom:0.5rem">
+    <label style="display:block;margin-bottom:0.5rem">Wedding Year</label>
+    <div class="year-strip">
+      <button class="year-btn active" onclick="setYear(2026)" id="yr-2026">2026</button>
+      <button class="year-btn"        onclick="setYear(2027)" id="yr-2027">2027</button>
+      <button class="year-btn"        onclick="setYear(2028)" id="yr-2028">2028</button>
+    </div>
+  </div>
+  <div id="year-availability-note" style="font-size:0.72rem;color:#a03030;margin-bottom:1.5rem;margin-top:0.25rem;"></div>
+
+  <div class="coll-note show" id="note-love">
+    We have put together our collections to help you to plan your wedding and create a bespoke event that feels completely unique to you. These are based on 50 guests attending your wedding day, other guests can be added at a cost per head basis.
+  </div>
+  <div class="coll-note" id="note-intimate"></div>
+  <div class="coll-note" id="note-asian">
+    The <strong>Asian Collection</strong> is based on 50 guests and includes 4 canapés per person, exclusive hire of the Manor, estate and gardens, and a dedicated Wedding Coordinator. Available all days. Additional reception guests £120 (2026), £125 (2027) or £130 (2028) per adult. Saturday bookings in May–September require a minimum of 80 adult day guests.
+  </div>
+  <div class="coll-note" id="note-micro">
+    The <strong>Manor Micro Collection</strong> is based on 18 guests. Available <strong>Monday to Thursday only</strong>, March–December. Additional day guests £150 per person; evening guests £20 per person. Optional accommodation (9 bedrooms, 18 guests + breakfast) at an additional £2,000.
+  </div>
+  <div class="coll-note" id="note-twixmas">
+    <strong>Wonderful Dates Available 2026</strong> — a curated selection of specific available dates, each priced individually. All dates are based on the Love Collection (50 guests) except where noted. Additional day guests £120 each; evening guests £20 each.<br><br>
+    <strong>BH Sun 24 May</strong> £8,995 &nbsp;·&nbsp; <strong>Fri 31 Jul</strong> £9,995 &nbsp;·&nbsp; <strong>Sat 15 Aug</strong> £14,500 (min. 80; 17 bedrooms mandatory) &nbsp;·&nbsp; <strong>Fri 11 Sep</strong> £10,500 (17 bedrooms mandatory) &nbsp;·&nbsp; <strong>Sun 25 Oct</strong> £10,500 &nbsp;·&nbsp; <strong>Thu 29 Oct</strong> £9,995 &nbsp;·&nbsp; <strong>Sat 14 Nov</strong> £15,000 (17 bedrooms mandatory) &nbsp;·&nbsp; <strong>Sun 13 Dec</strong> £9,995<br>
+    <strong>Sun 27 Dec</strong> £9,000 (Twixmas Elegance — Winter Wonderland decorations &amp; Honeymoon Suite incl.) &nbsp;·&nbsp; <strong>Tue 29 Dec</strong> £9,000 (Twixmas Elegance — Winter Wonderland decorations &amp; Honeymoon Suite incl.)
+  </div>
+  <div class="coll-note" id="note-dryhire">
+    The <strong>Dry Hire Collection</strong> provides exclusive use of Manor by the Lake, estate and seven acres of gardens for up to 200 guests. Available May–December 2026 only. <strong>Dry hire is VAT exempt.</strong> Excludes: Specialist Wedding Planner, Waiting Staff, Glassware, Cutlery &amp; Crockery. Saturday July–September is available on request only. Accommodation (18 bedrooms, £4,750) is <strong>mandatory on Fridays and Saturdays</strong> and optional on other days.
+  </div>
+
+  <div class="form-grid">
+
+    <div class="field full"><label>Couple's Names</label><input type="text" id="couple-names" placeholder="e.g. Sophie &amp; James"></div>
+    <div class="field"><label>Email Address <span style="color:#a03030">*</span></label><input type="email" id="couple-email" placeholder="e.g. sophie@example.com" required></div>
+    <div class="field"><label>Phone Number <span style="color:#a03030">*</span></label><input type="tel" id="couple-phone" placeholder="e.g. 07700 900000" required></div>
+
+    <div class="form-section-label">Event Details</div>
+
+    <div class="field" id="field-day">
+      <label>Day of the Week</label>
+      <select id="day-of-week" onchange="if(currentCollection==='love'||currentCollection==='asian'||currentCollection==='twixmas'||currentCollection==='dryhire')updateAccommField()">
+        <option value="">— Select day —</option>
+        <option value="mon-wed">Monday</option>
+        <option value="mon-wed">Tuesday</option>
+        <option value="mon-wed">Wednesday</option>
+        <option value="thu">Thursday</option>
+        <option value="fri">Friday</option>
+        <option value="sat">Saturday (inc. Bank Holiday Sunday)</option>
+        <option value="sun">Sunday (inc. Bank Holiday Monday)</option>
+      </select>
+    </div>
+
+    <div class="field" id="field-month">
+      <label>Month</label>
+      <select id="month">
+        <option value="">— Select month —</option>
+        <option value="1">January</option><option value="2">February</option>
+        <option value="3">March</option><option value="4">April</option>
+        <option value="5">May</option><option value="6">June</option>
+        <option value="7">July</option><option value="8">August</option>
+        <option value="9">September</option><option value="10">October</option>
+        <option value="11">November</option><option value="12">December</option>
+      </select>
+    </div>
+
+    <div class="field full" id="field-twixmas" style="display:none">
+      <label>Wedding Date</label>
+      <select id="twixmas-date" onchange="if(currentCollection==='twixmas')updateAccommField()">
+        <option value="">— Select a date —</option>
+        <option value="bh-sun-24may">BH Sunday 24th May 2026 — £8,995 · Love Collection</option>
+        <option value="fri-31jul">Friday 31st July 2026 — £9,995 · Love Collection</option>
+        <option value="sat-15aug">Saturday 15th August 2026 — £14,500 · Love Collection</option>
+        <option value="fri-11sep">Friday 11th September 2026 — £10,500 · Love Collection</option>
+        <option value="sun-25oct">Sunday 25th October 2026 — £10,500 · Love Collection</option>
+        <option value="thu-29oct">Thursday 29th October 2026 — £9,995 · Love Collection</option>
+        <option value="sat-14nov">Saturday 14th November 2026 — £15,000 · Love Collection</option>
+        <option value="sun-13dec">Sunday 13th December 2026 — £9,995 · Love Collection</option>
+        <option value="sun-27dec">Sunday 27th December 2026 — £9,000 · Twixmas Elegance</option>
+        <option value="tue-29dec">Tuesday 29th December 2026 — £9,000 · Twixmas Elegance</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Total Adult Day Guests <span style="color:var(--blush)">(incl. couple)</span></label>
+      <input type="number" id="day-guests" min="2" placeholder="e.g. 60">
+      <div class="hint" id="day-guests-hint">Base package includes 50 guests. Additional guests at £120 each.</div>
+    </div>
+    <div class="field">
+      <label>Additional Evening-Only Guests</label>
+      <input type="number" id="evening-guests" min="0" placeholder="e.g. 40">
+      <div class="hint" id="eve-guests-hint">£20 per additional evening guest.</div>
+    </div>
+
+    <div class="field full" id="field-micro-accomm" style="display:none">
+      <label>Optional Accommodation Add-on</label>
+      <select id="micro-accomm">
+        <option value="no">No — accommodation not required</option>
+        <option value="yes">Yes — 9 bedrooms for 18 guests incl. breakfast (+£2,000)</option>
+      </select>
+    </div>
+
+    <!-- Manor Experience accommodation — Love & Asian only -->
+    <div class="field full" id="field-manor-accomm" style="display:none">
+      <label>The Manor Experience <span style="color:var(--blush)" id="accomm-mandatory-badge"></span></label>
+      <select id="manor-accomm">
+        <option value="no">No — accommodation not required</option>
+        <option value="yes" id="accomm-yes-option">Yes — 17 bedrooms, continental &amp; full English breakfast</option>
+      </select>
+      <div class="hint" id="accomm-hint">17 double bedrooms incl. continental &amp; full English breakfast. Mandatory for Friday &amp; Saturday bookings.</div>
+    </div>
+
+  </div>
+
+  <button class="generate-btn" onclick="generateProposal()">Generate Proposal</button>
+  <div id="proposal-output"></div>
+
+</div>
+
+<script>
+  let currentCollection = 'love';
+  let currentYear = 2026;
+  let lastRenderData = null;
+
+  /* ══ PRICING ══ */
+  const lovePricesAll = {
+    2026: { dayRates:{extra:120,evening:20}, satMinMonths:['maysummer','summer'],
+      prices: {
+        'mon-wed':{earlyspring:7000,spring:8000,maysummer:9500,summer:11000,autumn:10500,november:7500,christmas:10000},
+        'thu':    {earlyspring:7500,spring:8500,maysummer:10000,summer:11500,autumn:11000,november:8000,christmas:10500},
+        'fri':    {earlyspring:8000,spring:9000,maysummer:10500,summer:12000,autumn:11500,november:9000,christmas:14500},
+        'sat':    {earlyspring:9000,spring:13500,maysummer:15000,summer:16500,autumn:15000,november:11000,christmas:16000},
+        'sun':    {earlyspring:7500,spring:9000,maysummer:10500,summer:12000,autumn:11500,november:9500,christmas:10500}
+      }
+    },
+    2027: { dayRates:{extra:125,evening:22.50}, satMinMonths:['earlysummer','summer'], friMinMonths:['earlysummer','summer'],
+      prices: {
+        'mon-wed':{winter:8250,earlyspring:9250,spring:10750,earlysummer:11250,summer:12250,autumn:11250,christmas:11750},
+        'thu':    {winter:8750,earlyspring:9750,spring:11250,earlysummer:11750,summer:13250,autumn:11750,christmas:12250},
+        'fri':    {winter:10750,earlyspring:11750,spring:13250,earlysummer:14500,summer:15500,autumn:14250,christmas:15250},
+        'sat':    {winter:11750,earlyspring:12750,spring:14250,earlysummer:16000,summer:17500,autumn:15750,christmas:16750},
+        'sun':    {winter:10250,earlyspring:10750,spring:11750,earlysummer:13000,summer:14500,autumn:12750,christmas:13250}
+      }
+    },
+    2028: { dayRates:{extra:130,evening:25}, satMinMonths:['earlysummer','summer'], friMinMonths:['earlysummer','summer'],
+      prices: {
+        'mon-wed':{winter:9000,earlyspring:10000,spring:11500,earlysummer:12000,summer:13000,autumn:12000,christmas:12500},
+        'thu':    {winter:9500,earlyspring:10500,spring:12000,earlysummer:12500,summer:14000,autumn:12500,christmas:13000},
+        'fri':    {winter:11500,earlyspring:12500,spring:14000,earlysummer:15500,summer:16500,autumn:15000,christmas:16000},
+        'sat':    {winter:12500,earlyspring:13500,spring:15000,earlysummer:17000,summer:18500,autumn:16500,christmas:17500},
+        'sun':    {winter:11000,earlyspring:11500,spring:12500,earlysummer:14000,summer:15500,autumn:13500,christmas:14000}
+      }
+    }
+  };
+  const intimatePricesAll = {
+    2026: { dayRates:{extra:145,evening:20}, prices: {
+      'mon-wed':{winter:7500,earlyspring:7750,spring:8000,earlysummer:8500,summer:8750,autumn:8500,christmas:8500},
+      'thu':    {winter:7750,earlyspring:8000,spring:7250,earlysummer:8750,summer:9000,autumn:8750,christmas:9750},
+      'sun':    {winter:8250,earlyspring:8500,spring:7750,earlysummer:9250,summer:9500,autumn:9250,christmas:10250}
+    }},
+    2027: { dayRates:{extra:145,evening:22.50}, prices: {
+      'mon-wed':{winter:8000,earlyspring:8250,spring:8500,earlysummer:9000,summer:9250,autumn:9000,christmas:9000},
+      'thu':    {winter:8250,earlyspring:8500,spring:7750,earlysummer:9250,summer:9500,autumn:9250,christmas:10250},
+      'sun':    {winter:8750,earlyspring:9000,spring:8250,earlysummer:9750,summer:10000,autumn:9750,christmas:10750}
+    }},
+    2028: { dayRates:{extra:150,evening:22.50}, prices: {
+      'mon-wed':{winter:8500,earlyspring:8750,spring:9000,earlysummer:9500,summer:9750,autumn:9500,christmas:9500},
+      'thu':    {winter:8750,earlyspring:9000,spring:8250,earlysummer:9750,summer:10000,autumn:9750,christmas:10750},
+      'sun':    {winter:9250,earlyspring:9500,spring:8750,earlysummer:10250,summer:10500,autumn:10250,christmas:11250}
+    }}
+  };
+  const microPrices = {marapr:5700,mayjun:6200,julysep:6700,october:6500,november:5500,december:6700};
+
+  const asianPricesAll = {
+    2026: {
+      dayRates: { extra:120, evening:0 },
+      satMinMonths: ['maysummer','summer'],
+      prices: {
+        'mon-wed':{earlyspring:7000,spring:8000,maysummer:9500,summer:11000,autumn:10500,november:7500,christmas:10000},
+        'thu':    {earlyspring:7500,spring:8500,maysummer:10000,summer:11500,autumn:11000,november:8000,christmas:10500},
+        'fri':    {earlyspring:8000,spring:9000,maysummer:10500,summer:12000,autumn:11500,november:9000,christmas:14500},
+        'sat':    {earlyspring:9000,spring:13500,maysummer:15000,summer:16500,autumn:15000,november:11000,christmas:16000},
+        'sun':    {earlyspring:7500,spring:9000,maysummer:10500,summer:12000,autumn:11500,november:9500,christmas:10500}
+      }
+    },
+    2027: {
+      dayRates: { extra:125, evening:0 },
+      satMinMonths: ['earlysummer','summer'], friMinMonths: ['earlysummer','summer'],
+      prices: {
+        'mon-wed':{winter:8250,earlyspring:9250,spring:10750,earlysummer:11250,summer:12250,autumn:11250,christmas:11750},
+        'thu':    {winter:8750,earlyspring:9750,spring:11250,earlysummer:11750,summer:13250,autumn:11750,christmas:12250},
+        'fri':    {winter:10750,earlyspring:11750,spring:13250,earlysummer:14500,summer:15500,autumn:14250,christmas:15250},
+        'sat':    {winter:11750,earlyspring:12750,spring:14250,earlysummer:16000,summer:17500,autumn:15750,christmas:16750},
+        'sun':    {winter:10250,earlyspring:10750,spring:11750,earlysummer:13000,summer:14500,autumn:12750,christmas:13250}
+      }
+    },
+    2028: {
+      dayRates: { extra:130, evening:25 },
+      satMinMonths: ['earlysummer','summer'], friMinMonths: ['earlysummer','summer'],
+      prices: {
+        'mon-wed':{winter:9000,earlyspring:10000,spring:11500,earlysummer:12000,summer:13000,autumn:12000,christmas:12500},
+        'thu':    {winter:9500,earlyspring:10500,spring:12000,earlysummer:12500,summer:14000,autumn:12500,christmas:13000},
+        'fri':    {winter:11500,earlyspring:12500,spring:14000,earlysummer:15500,summer:16500,autumn:15000,christmas:16000},
+        'sat':    {winter:12500,earlyspring:13500,spring:15000,earlysummer:17000,summer:18500,autumn:16500,christmas:17500},
+        'sun':    {winter:11000,earlyspring:11500,spring:12500,earlysummer:14000,summer:15500,autumn:13500,christmas:14000}
+      }
+    }
+  };
+  // Wonderful Dates — each entry: label, price, coll, minGuests, accommMandatory, includesKey ('love'|'twixmas')
+  const wonderfulDates = {
+    'bh-sun-24may': { label:'BH Sunday 24th May 2026',    price:8995,  coll:'Love Collection',             minGuests:50, accommMandatory:false, includesKey:'love' },
+    'fri-31jul':    { label:'Friday 31st July 2026',       price:9995,  coll:'Love Collection',             minGuests:50, accommMandatory:false, includesKey:'love' },
+    'sat-15aug':    { label:'Saturday 15th August 2026',   price:14500, coll:'Love Collection',             minGuests:80, accommMandatory:true,  includesKey:'love' },
+    'fri-11sep':    { label:'Friday 11th September 2026',  price:10500, coll:'Love Collection',             minGuests:50, accommMandatory:true,  includesKey:'love' },
+    'sun-25oct':    { label:'Sunday 25th October 2026',    price:10500, coll:'Love Collection',             minGuests:50, accommMandatory:false, includesKey:'love' },
+    'thu-29oct':    { label:'Thursday 29th October 2026',  price:9995,  coll:'Love Collection',             minGuests:50, accommMandatory:false, includesKey:'love' },
+    'sat-14nov':    { label:'Saturday 14th November 2026', price:15000, coll:'Love Collection',             minGuests:50, accommMandatory:true,  includesKey:'love' },
+    'sun-13dec':    { label:'Sunday 13th December 2026',   price:9995,  coll:'Love Collection',             minGuests:50, accommMandatory:false, includesKey:'love' },
+    'sun-27dec':    { label:'Sunday 27th December 2026',   price:9000,  coll:'Twixmas Elegance Collection', minGuests:50, accommMandatory:false, includesKey:'twixmas' },
+    'tue-29dec':    { label:'Tuesday 29th December 2026',  price:9000,  coll:'Twixmas Elegance Collection', minGuests:50, accommMandatory:false, includesKey:'twixmas' },
+  };
+
+  // Dry Hire — 2026 only, VAT exempt, Saturday Jul-Sep is on request
+  const dryHirePrices = {
+    'mon-wed': { earlysummer:7500, summer:8500, autumn:8500, winter:8500, christmas:8500 },
+    'thu':     { earlysummer:7500, summer:8500, autumn:8500, winter:8500, christmas:8500 },
+    'fri':     { earlysummer:7500, summer:8500, autumn:8500, winter:8500, christmas:8500 },
+    'sat':     { earlysummer:7500, summer:null, autumn:8500, winter:8500, christmas:8500 },
+    'sun':     { earlysummer:7500, summer:8500, autumn:8500, winter:8500, christmas:8500 }
+  };
+  function dryHireSeason(m){ if(m===5||m===6)return'earlysummer'; if(m>=7&&m<=9)return'summer'; if(m===10)return'autumn'; if(m===11)return'winter'; if(m===12)return'christmas'; return null; }
+  function dryHireSeasonLabel(m){ if(m===5||m===6)return'Early Summer (May/June)'; if(m>=7&&m<=9)return'Summer (July–September)'; if(m===10)return'Autumn (October)'; if(m===11)return'Winter (November)'; if(m===12)return'Christmas (December)'; return null; }
+
+  const dryHireIncludes=[
+    'Exclusive use of Manor by the Lake, estate and gardens',
+    'Seven acres of gardens',
+    'Tables and chairs for up to 200 guests',
+    'Licensed spaces for religious and civil ceremonies',
+    'Full use of catering kitchen (11am–midnight)',
+    'Access to bars and fridges',
+    'Manor by the Lake Supervisor for duration',
+    'Basic PA system',
+    'Ample car parking on site',
+    'Wheelchair accessible facilities'
+  ];
+
+  // Manor Experience accommodation — Love & Asian only
+  const manorAccommPrice = {2026:4500, 2027:4500, 2028:5000};
+  function getAccommPrice(yr){ return manorAccommPrice[yr]||4500; }
+
+  /* ══ SEASON HELPERS ══ */
+  function loveSeason(m,yr){if(yr===2026){if(m===3)return'earlyspring';if(m===4)return'spring';if(m===5||m===6)return'maysummer';if(m>=7&&m<=9)return'summer';if(m===10)return'autumn';if(m===11)return'november';if(m===12)return'christmas';return null;}else{if(m===1||m===2||m===11)return'winter';if(m===3)return'earlyspring';if(m===4)return'spring';if(m===5||m===6)return'earlysummer';if(m>=7&&m<=9)return'summer';if(m===10)return'autumn';if(m===12)return'christmas';return null;}}
+  function loveSeasonLabel(m,yr){if(yr===2026){if(m===3)return'Early Spring';if(m===4)return'Spring';if(m===5||m===6)return'Summer (May/June)';if(m>=7&&m<=9)return'Summer (Jul–Sep)';if(m===10)return'Autumn';if(m===11)return'Autumn (Nov)';if(m===12)return'Christmas';return null;}else{if(m===1||m===2||m===11)return'Winter';if(m===3)return'Early Spring';if(m===4)return'Spring';if(m===5||m===6)return'Early Summer';if(m>=7&&m<=9)return'Summer';if(m===10)return'Autumn';if(m===12)return'Christmas';return null;}}
+  function intimateSeason(m){if(m===1||m===2||m===11)return'winter';if(m===3)return'earlyspring';if(m===4)return'spring';if(m===5||m===6)return'earlysummer';if(m>=7&&m<=9)return'summer';if(m===10)return'autumn';if(m===12)return'christmas';return null;}
+  function intimateSeasonLabel(m){if(m===1||m===2||m===11)return'Winter';if(m===3)return'Early Spring';if(m===4)return'Spring';if(m===5||m===6)return'Early Summer';if(m>=7&&m<=9)return'Summer';if(m===10)return'Autumn';if(m===12)return'Christmas';return null;}
+  function microSeason(m){if(m===3||m===4)return'marapr';if(m===5||m===6)return'mayjun';if(m>=7&&m<=9)return'julysep';if(m===10)return'october';if(m===11)return'november';if(m===12)return'december';return null;}
+  function microSeasonLabel(m){if(m===3||m===4)return'March–April';if(m===5||m===6)return'May–June';if(m>=7&&m<=9)return'July–September';if(m===10)return'October';if(m===11)return'November';if(m===12)return'December';return null;}
+
+  const monthNames=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+  const fmt=n=>'£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function getSelectedDayLabel(){const s=document.getElementById('day-of-week');return s.options[s.selectedIndex]?s.options[s.selectedIndex].text:'';}
+
+  /* ══ INCLUDES ══ */
+  const loveIncludes=['Exclusive hire of the Manor, estate and gardens','Choice of ceremony spaces (indoor or outdoor)','Glass of sparkling wine or OJ following ceremony','Three-course Wedding Banquet','Half a bottle of house wine per guest','Glass of sparkling wine for speeches','White table linen, tableware and glassware','Complimentary Honeymoon Suite stay','Still and sparkling water','Evening food','Dedicated Wedding Coordinator','Waiting and bar staff & complimentary parking'];
+  const intimateIncludes=['Exclusive hire of the Manor, estate and gardens','Personal Wedding Planner','Chef\'s selection of canapés','Champagne reception after ceremony','Exquisite four-course wedding breakfast','Half a bottle of premium wine per guest','Champagne to toast speeches','Still and sparkling water & tea/coffee','Evening food','White table linen, crockery, cutlery and service','Accommodation for 24 guests in 12 luxury bedrooms','Upgrades available on food, drink & more'];
+  const microIncludes=['Exclusive hire of the Manor house and gardens','Mocktail per guest on arrival','Glass of Champagne after ceremony','Chef\'s selection of canapés after ceremony','Exquisite four-course wedding breakfast','Half a bottle of premium wine per guest','Champagne to toast speeches','Still and sparkling water & tea/coffee','An evening cocktail per guest','Grazing station during the evening','White table linen, crockery, cutlery and service','Upgrades available on food & drink'];
+  const asianIncludes=['Exclusive hire of the Manor, estate and gardens','Choice of ceremony spaces (indoor or outdoor)','Glass of sparkling wine or OJ following ceremony','4 canapés per person','Three-course Wedding Banquet','Half a bottle of house wine per guest','Glass of sparkling wine for speeches','White table linen, tableware and glassware','Complimentary Honeymoon Suite stay','Still and sparkling water','Evening food (2027/2028)','Dedicated Wedding Coordinator','Waiting and bar staff','Complimentary parking'];
+  const twixmasIncludes=['Exclusive hire of the Manor, estate and gardens','Choice of ceremony spaces','Mulled wine or Warm Apple following ceremony','Three-course Wedding Banquet','Half a bottle of house wine per guest','Glass of sparkling wine for speeches','White table linen, tableware and glassware','Complimentary Honeymoon Suite stay','Still and sparkling water','Evening food','Dedicated Wedding Coordinator','Waiting and bar staff & complimentary parking','Complimentary Winter Wonderland Decorations'];
+
+  /* ══ SWITCHERS ══ */
+  function setYear(y){currentYear=y;[2026,2027,2028].forEach(yr=>document.getElementById('yr-'+yr).classList.toggle('active',yr===y));updateYearNote();updateHints();if(currentCollection==='love'||currentCollection==='asian'||currentCollection==='twixmas'||currentCollection==='dryhire')updateAccommField();document.getElementById('proposal-output').innerHTML='';}
+  function updateYearNote(){const n=document.getElementById('year-availability-note'),c=currentCollection;n.textContent=((c==='micro'||c==='twixmas'||c==='dryhire')&&currentYear!==2026)?'This collection is only available for 2026.':'';}
+  function setCollection(c){
+    currentCollection=c;
+    ['love','intimate','asian','micro','twixmas','dryhire'].forEach(id=>document.getElementById('tab-'+id).classList.toggle('active',id===c));
+    document.getElementById('note-love').classList.toggle('show',c==='love');
+    document.getElementById('note-intimate').classList.toggle('show',c==='intimate');
+    document.getElementById('note-asian').classList.toggle('show',c==='asian');
+    document.getElementById('note-micro').classList.toggle('show',c==='micro');
+    document.getElementById('note-twixmas').classList.toggle('show',c==='twixmas');
+    document.getElementById('note-dryhire').classList.toggle('show',c==='dryhire');
+    refreshIntimateNote();
+    const isTwix=c==='twixmas';
+    document.getElementById('field-day').style.display=isTwix?'none':'';
+    document.getElementById('field-month').style.display=isTwix?'none':'';
+    document.getElementById('field-twixmas').style.display=isTwix?'':'none';
+    document.getElementById('field-micro-accomm').style.display=(c==='micro')?'':'none';
+    document.getElementById('field-manor-accomm').style.display=(c==='love'||c==='asian'||c==='twixmas'||c==='dryhire')?'':'none';
+    if(c==='love'||c==='asian'||c==='twixmas'||c==='dryhire') updateAccommField();
+    [2026,2027,2028].forEach(yr=>{const b=document.getElementById('yr-'+yr);b.disabled=!((c==='love'||c==='intimate'||c==='asian')||yr===2026);if(b.disabled&&currentYear===yr)setYear(2026);});
+    document.getElementById('day-of-week').value='';document.getElementById('month').value='';document.getElementById('twixmas-date').value='';
+    if(!(c==='love'||c==='asian'||c==='twixmas'||c==='dryhire'))document.getElementById('manor-accomm').value='no';
+    const opts=document.getElementById('day-of-week').options;
+    for(let o of opts){if(!o.value)continue;let s=true;if(c==='intimate'&&(o.value==='fri'||o.value==='sat'))s=false;if(c==='micro'&&(o.value==='fri'||o.value==='sat'||o.value==='sun'))s=false;o.style.display=s?'':'none';}
+    updateHints();updateYearNote();document.getElementById('proposal-output').innerHTML='';
+  }
+  function refreshIntimateNote(){const r=(intimatePricesAll[currentYear]||intimatePricesAll[2026]).dayRates;document.getElementById('note-intimate').innerHTML=`The <strong>Intimate Collection</strong> is designed for up to 24 guests and includes accommodation for all guests in 12 luxury bedrooms. Available <strong>Sunday to Thursday only</strong>. Additional day guests ${fmt(r.extra)} per person; evening guests ${fmt(r.evening)} per person.`;}
+  function updateHints(){const c=currentCollection;const lR=(lovePricesAll[currentYear]||lovePricesAll[2026]).dayRates;const iR=(intimatePricesAll[currentYear]||intimatePricesAll[2026]).dayRates;const aR=(asianPricesAll[currentYear]||asianPricesAll[2026]).dayRates;const h={love:`Base includes 50 guests. Additional at ${fmt(lR.extra)} each.`,intimate:`Base includes 24 guests. Additional at ${fmt(iR.extra)} each.`,asian:`Base includes 50 guests. Additional reception guests at ${fmt(aR.extra)} each.`,micro:'Base includes 18 guests. Additional at £150 each.',twixmas:'Base includes 50 guests. Additional at £120 each.',dryhire:'Flat hire fee — tables & chairs for up to 200 guests included.'};document.getElementById('day-guests-hint').textContent=h[c]||'';const er=(c==='love')?lR.evening:(c==='intimate')?iR.evening:(c==='asian')?aR.evening:20;document.getElementById('eve-guests-hint').textContent=er>0&&c!=='dryhire'?`${fmt(er)} per additional evening guest.`:c==='dryhire'?'Evening guests not applicable for dry hire.':'Evening guests not applicable for this collection.';}
+
+  function updateAccommField(){
+    const c=currentCollection;
+    let isMandatory=false;
+    if(c==='dryhire'){
+      const day=document.getElementById('day-of-week').value;
+      isMandatory=(day==='fri'||day==='sat');
+    } else if(c==='twixmas'){
+      const wd=wonderfulDates[document.getElementById('twixmas-date').value];
+      isMandatory=wd?wd.accommMandatory:false;
+    } else {
+      const day=document.getElementById('day-of-week').value;
+      isMandatory=(day==='fri'||day==='sat');
+    }
+    const isDryHire=(c==='dryhire');
+    const price=isDryHire?4750:getAccommPrice(currentYear);
+    const bedrooms=isDryHire?18:17;
+    const badge=document.getElementById('accomm-mandatory-badge');
+    const sel=document.getElementById('manor-accomm');
+    const hint=document.getElementById('accomm-hint');
+    badge.textContent=isMandatory?'(Mandatory)':'(Optional)';
+    badge.style.color=isMandatory?'#a03030':'var(--blush)';
+    hint.textContent=`${bedrooms} bedrooms, continental & full English breakfast — ${fmt(price)} inc. VAT${isMandatory?' · Required for Friday & Saturday bookings':''}`;
+    document.getElementById('accomm-yes-option').textContent=`Yes — ${bedrooms} bedrooms, continental & full English breakfast (+${fmt(price)})`;
+    if(isMandatory){ sel.value='yes'; sel.disabled=true; }
+    else { sel.disabled=false; }
+  }
+
+  /* ══ GENERATE ══ */
+  function generateProposal(){
+    const out=document.getElementById('proposal-output');
+    const names=document.getElementById('couple-names').value.trim()||'Your Wedding';
+    const email=document.getElementById('couple-email').value.trim();
+    const phone=document.getElementById('couple-phone').value.trim();
+    if(!email||!phone){out.innerHTML='<div class="error-msg">Please enter both an email address and a phone number before generating a proposal.</div>';return;}
+    const dayG_raw=parseInt(document.getElementById('day-guests').value)||0;
+    if(dayG_raw>280){out.innerHTML='<div class="error-msg">The maximum capacity is 280 adult day guests. Please adjust the guest count.</div>';return;}
+    const day=document.getElementById('day-of-week').value;
+    const month=parseInt(document.getElementById('month').value)||0;
+    const dayG=parseInt(document.getElementById('day-guests').value)||0;
+    const eveG=parseInt(document.getElementById('evening-guests').value)||0;
+    const twixDate=document.getElementById('twixmas-date').value;
+    const microAcco=document.getElementById('micro-accomm').value;
+
+    if(currentCollection==='twixmas'){
+      if(currentYear!==2026){out.innerHTML='<div class="error-msg">Wonderful Dates Available 2026 is only available for 2026.</div>';return;}
+      if(!twixDate){out.innerHTML='<div class="error-msg">Please select a date.</div>';return;}
+      if(!dayG){out.innerHTML='<div class="error-msg">Please enter the number of day guests.</div>';return;}
+      const wd=wonderfulDates[twixDate];
+      if(!wd){out.innerHTML='<div class="error-msg">Invalid date selected.</div>';return;}
+      if(dayG<wd.minGuests){out.innerHTML=`<div class="error-msg">This date requires a minimum of ${wd.minGuests} adult day guests.</div>`;return;}
+      const base=wd.price;
+      const exD=Math.max(0,dayG-50),exDc=exD*120,exEc=eveG*20;
+      const accommVal=document.getElementById('manor-accomm').value;
+      const accommPrice=getAccommPrice(2026);
+      const wdExtras=(accommVal==='yes'||wd.accommMandatory)?[{label:'The Manor Experience — 17 bedrooms, continental & full English breakfast',amount:accommPrice}]:[];
+      const wdIncludes=wd.includesKey==='twixmas'?twixmasIncludes:loveIncludes;
+      const wdCollLabel=`Wonderful Dates Available 2026 — ${wd.coll}`;
+      const wdPackageDesc=`${wd.coll}${wd.includesKey==='twixmas'?' (Twixmas Elegance — Winter Wonderland decorations & Honeymoon Suite incl.)':''} — ${wd.label}`;
+      render({out,names,email,phone,collLabel:wdCollLabel,metaLine:`${wd.label} · ${dayG} day guests${eveG?' · '+eveG+' evening guests':''}`,packagePrice:base,packageDesc:wdPackageDesc,exDayCount:exD,exDayRate:120,exDayCost:exDc,eveGuests:eveG,exEveCost:exEc,total:base+exDc+exEc+wdExtras.reduce((t,n)=>t+n.amount,0),includes:wdIncludes,extras:wdExtras,eveRateLabel:'£20.00'});return;
+    }
+    if(currentCollection==='micro'){
+      if(currentYear!==2026){out.innerHTML='<div class="error-msg">Manor Micro is only available for 2026.</div>';return;}
+      if(!day||!month||!dayG){out.innerHTML='<div class="error-msg">Please select a day, month, and enter guest numbers.</div>';return;}
+      if(day==='fri'||day==='sat'||day==='sun'){out.innerHTML='<div class="error-msg">Manor Micro is only available Monday to Thursday.</div>';return;}
+      const s=microSeason(month);if(!s){out.innerHTML='<div class="error-msg">Manor Micro is not available in January or February.</div>';return;}
+      const base=microPrices[s],exD=Math.max(0,dayG-18),exDc=exD*150,exEc=eveG*20;
+      const extras=microAcco==='yes'?[{label:'Accommodation — 9 bedrooms for 18 guests incl. breakfast',amount:2000}]:[];
+      render({out,names,email,phone,collLabel:'Manor Micro Collection 2026',metaLine:`${getSelectedDayLabel()} · ${monthNames[month]} · ${dayG} day guests${eveG?' · '+eveG+' evening guests':''}`,packagePrice:base,packageDesc:`Manor Micro 2026 (${getSelectedDayLabel()}, ${monthNames[month]} — ${microSeasonLabel(month)})`,exDayCount:exD,exDayRate:150,exDayCost:exDc,eveGuests:eveG,exEveCost:exEc,total:base+exDc+exEc+extras.reduce((t,n)=>t+n.amount,0),includes:microIncludes,extras});return;
+    }
+    if(!day||!month||!dayG){out.innerHTML='<div class="error-msg">Please select a day, month, and enter guest numbers.</div>';return;}
+    const dayLabel=getSelectedDayLabel();
+    if(currentCollection==='asian'){
+      const cfg=asianPricesAll[currentYear],s=loveSeason(month,currentYear);
+      if(!s){out.innerHTML=`<div class="error-msg">Asian Collection ${currentYear} has no pricing for ${monthNames[month]}.</div>`;return;}
+      const dp=cfg.prices[day];if(!dp||dp[s]===undefined){out.innerHTML='<div class="error-msg">Pricing not available for this combination.</div>';return;}
+      const base=dp[s];
+      if(day==='sat'&&cfg.satMinMonths.includes(s)&&dayG<80){out.innerHTML='<div class="error-msg">Saturday bookings in May–September require a minimum of 80 adult day guests.</div>';return;}
+      if(day==='fri'&&cfg.friMinMonths&&cfg.friMinMonths.includes(s)&&dayG<80){out.innerHTML='<div class="error-msg">Friday bookings in May–September require a minimum of 80 adult day guests for this year.</div>';return;}
+      const exR=cfg.dayRates.extra,evR=cfg.dayRates.evening,exD=Math.max(0,dayG-50),exDc=exD*exR,exEc=eveG*evR;
+      const accommVal=document.getElementById('manor-accomm').value;
+      const accommPrice=getAccommPrice(currentYear);
+      const asianExtras=(accommVal==='yes')?[{label:`The Manor Experience — 17 bedrooms, continental & full English breakfast`,amount:accommPrice}]:[];
+      const asianIncludesFinal=currentYear===2026?asianIncludes.filter(i=>!i.includes('2027/2028')):asianIncludes.map(i=>i.replace(' (2027/2028)',''));
+      render({out,names,email,phone,collLabel:`Asian Collection ${currentYear}`,metaLine:`${dayLabel} · ${monthNames[month]} · ${dayG} day guests${(evR>0&&eveG>0)?' · '+eveG+' evening guests':''}`,packagePrice:base,packageDesc:`Asian Collection ${currentYear} (${dayLabel}, ${monthNames[month]} — ${loveSeasonLabel(month,currentYear)}) — based on 50 adult day guests`,exDayCount:exD,exDayRate:exR,exDayCost:exDc,eveGuests:evR>0?eveG:0,exEveCost:exEc,total:base+exDc+(evR>0?exEc:0)+asianExtras.reduce((t,n)=>t+n.amount,0),includes:asianIncludesFinal,extras:asianExtras,eveRateLabel:evR>0?fmt(evR):null});return;
+    }
+    if(currentCollection==='dryhire'){
+      if(currentYear!==2026){out.innerHTML='<div class="error-msg">The Dry Hire Collection is only available for 2026.</div>';return;}
+      if(!day||!month){out.innerHTML='<div class="error-msg">Please select a day and month.</div>';return;}
+      const s=dryHireSeason(month);
+      if(!s){out.innerHTML='<div class="error-msg">The Dry Hire Collection is available May–December only.</div>';return;}
+      const dp=dryHirePrices[day];
+      if(!dp||dp[s]===undefined){out.innerHTML='<div class="error-msg">Pricing not available for this combination.</div>';return;}
+      if(dp[s]===null){out.innerHTML='<div class="error-msg">Saturday bookings in July–September for Dry Hire are available on request only. Please contact the team directly.</div>';return;}
+      const base=dp[s];
+      const accommVal=document.getElementById('manor-accomm').value;
+      const isFriSat=(day==='fri'||day==='sat');
+      const dhAccommPrice=4750;
+      const dhExtras=(accommVal==='yes'||isFriSat)?[{label:'Accommodation — 18 bedrooms, continental & full English breakfast',amount:dhAccommPrice}]:[];
+      render({out,names,email,phone,collLabel:'Dry Hire Collection 2026',metaLine:`${getSelectedDayLabel()} · ${monthNames[month]}`,packagePrice:base,packageDesc:`Dry Hire Collection 2026 (${getSelectedDayLabel()}, ${monthNames[month]} — ${dryHireSeasonLabel(month)})`,exDayCount:0,exDayRate:0,exDayCost:0,eveGuests:0,exEveCost:0,total:base+dhExtras.reduce((t,n)=>t+n.amount,0),includes:dryHireIncludes,extras:dhExtras,vatExempt:true});return;
+    }
+    if(currentCollection==='love'){
+      const cfg=lovePricesAll[currentYear],s=loveSeason(month,currentYear);
+      if(!s){out.innerHTML=`<div class="error-msg">Love Collection ${currentYear} has no pricing for ${monthNames[month]}.</div>`;return;}
+      const dp=cfg.prices[day];if(!dp||dp[s]===undefined){out.innerHTML='<div class="error-msg">Pricing not available for this combination.</div>';return;}
+      const base=dp[s];
+      if(day==='sat'&&cfg.satMinMonths.includes(s)&&dayG<80){out.innerHTML='<div class="error-msg">Saturday bookings in May–September require a minimum of 80 adult day guests.</div>';return;}
+      if(day==='fri'&&cfg.friMinMonths&&cfg.friMinMonths.includes(s)&&dayG<80){out.innerHTML='<div class="error-msg">Friday bookings in May–September require a minimum of 80 adult day guests for this year.</div>';return;}
+      const {extra:exR,evening:evR}=cfg.dayRates,exD=Math.max(0,dayG-50),exDc=exD*exR,exEc=eveG*evR;
+      const accommVal=document.getElementById('manor-accomm').value;
+      const accommPrice=getAccommPrice(currentYear);
+      const extras=(accommVal==='yes')?[{label:`The Manor Experience — 17 bedrooms, continental & full English breakfast`,amount:accommPrice}]:[];
+      render({out,names,email,phone,collLabel:`Love Collection ${currentYear}`,metaLine:`${dayLabel} · ${monthNames[month]} · ${dayG} day guests${eveG?' · '+eveG+' evening guests':''}`,packagePrice:base,packageDesc:`Love Collection ${currentYear} (${dayLabel}, ${monthNames[month]} — ${loveSeasonLabel(month,currentYear)}) — based on 50 adult day guests`,exDayCount:exD,exDayRate:exR,exDayCost:exDc,eveGuests:eveG,exEveCost:exEc,total:base+exDc+exEc+extras.reduce((t,n)=>t+n.amount,0),includes:loveIncludes,extras,eveRateLabel:fmt(evR)});return;
+    }
+    if(currentCollection==='intimate'){
+      if(day==='fri'||day==='sat'){out.innerHTML='<div class="error-msg">Intimate Collection is only available Sunday to Thursday.</div>';return;}
+      const cfg=intimatePricesAll[currentYear],s=intimateSeason(month);
+      if(!s){out.innerHTML='<div class="error-msg">Pricing not available for this month.</div>';return;}
+      const dp=cfg.prices[day];if(!dp||dp[s]===undefined){out.innerHTML='<div class="error-msg">Pricing not available for this combination.</div>';return;}
+      const base=dp[s],{extra:exR,evening:evR}=cfg.dayRates,exD=Math.max(0,dayG-24),exDc=exD*exR,exEc=eveG*evR;
+      render({out,names,email,phone,collLabel:`Intimate Collection ${currentYear}`,metaLine:`${dayLabel} · ${monthNames[month]} · ${dayG} day guests${eveG?' · '+eveG+' evening guests':''}`,packagePrice:base,packageDesc:`Intimate Collection ${currentYear} (${dayLabel}, ${monthNames[month]} — ${intimateSeasonLabel(month)})`,exDayCount:exD,exDayRate:exR,exDayCost:exDc,eveGuests:eveG,exEveCost:exEc,total:base+exDc+exEc,includes:intimateIncludes,extras:[],eveRateLabel:fmt(evR)});
+    }
+  }
+
+  /* ══ RENDER ══ */
+  function render(data){
+    lastRenderData=data;
+    const {out,names,email,phone,collLabel,metaLine,packagePrice,packageDesc,exDayCount,exDayRate,exDayCost,eveGuests,exEveCost,total,includes,extras,eveRateLabel,vatExempt}=data;
+    const eveLbl=eveRateLabel||'£20.00';
+    const vatLabel=vatExempt?'VAT exempt':'inc. VAT';
+    const includeHTML=includes.map(i=>`<div class="include-item">${i}</div>`).join('');
+    const extrasRows=extras.map(n=>`<tr><td>${n.label}</td><td style="text-align:right" class="amount">${fmt(n.amount)}</td></tr>`).join('');
+    const costsRows=`
+      <tr><td>${packageDesc}</td><td style="text-align:right" class="amount">${fmt(packagePrice)}${vatExempt?' <span style="font-size:0.7rem;color:var(--sage);">(VAT exempt)</span>':''}</td></tr>
+      ${exDayCount>0?`<tr><td>${exDayCount} additional day guest${exDayCount>1?'s':''} × ${fmt(exDayRate)}</td><td style="text-align:right" class="amount">${fmt(exDayCost)}</td></tr>`:''}
+      ${eveGuests>0?`<tr><td>${eveGuests} additional evening guest${eveGuests>1?'s':''} × ${eveLbl}</td><td style="text-align:right" class="amount">${fmt(exEveCost)}</td></tr>`:''}
+      ${extrasRows}
+      <tr class="total-row"><td><strong>Estimated Total</strong></td><td style="text-align:right" class="amount"><strong>${fmt(total)}</strong></td></tr>`;
+    const contactLine=[email,phone].filter(Boolean).join(' · ');
+    const loveDesc = collLabel.startsWith('Love Collection')
+      ? `<div class="event-desc">We have put together our collections to help you to plan your wedding and create a bespoke event that feels completely unique to you. These are based on 50 guests attending your wedding day, other guests can be added at a cost per head basis.</div>`
+      : '';
+    const dryHireExcludes = vatExempt
+      ? `<div style="background:#fff8e8;border-left:3px solid var(--gold);padding:.75rem 1rem;margin-bottom:1.5rem;font-size:.8rem;color:var(--forest);line-height:1.6;border-radius:0 3px 3px 0;"><strong>Excludes:</strong> Specialist Wedding Planner · Waiting Staff · Glassware, Cutlery &amp; Crockery<br><strong>Note:</strong> Dry hire is VAT exempt. Caterer must remove their own waste.</div>`
+      : '';
+
+    out.innerHTML=`
+      <div class="proposal-card">
+        <div class="proposal-header">
+          <div class="coll-label">${collLabel}</div>
+          <h2>${names}</h2>
+          <div class="event-meta">${metaLine}</div>
+          ${contactLine?`<div class="contact-meta">${contactLine}</div>`:''}
+          ${loveDesc}
+        </div>
+        <div class="proposal-body">
+          <div class="price-block">
+            <div class="price-label">Estimated Quote</div>
+            <span class="price-main">${fmt(total)}</span><span class="price-vat">${vatLabel}</span>
+          </div>
+          ${dryHireExcludes}
+          <div style="margin-bottom:1.5rem">
+            <div class="section-title" style="font-size:1.1rem;margin-bottom:.75rem">What's included</div>
+            <div class="includes-grid">${includeHTML}</div>
+          </div>
+          <div style="margin-bottom:1.5rem">
+            <div class="section-title" style="font-size:1.1rem;margin-bottom:.75rem">Cost breakdown</div>
+            <table class="costs-table">
+              <thead><tr><th>Item</th><th style="text-align:right">Amount</th></tr></thead>
+              <tbody>${costsRows}</tbody>
+            </table>
+          </div>
+          <div class="booking-note">
+            <strong>To secure your date</strong>, a non-refundable reservation payment of <strong>£500</strong> is required.
+            ${vatExempt?'Dry hire pricing is VAT exempt.':'All prices are inclusive of VAT.'} Subject to our standard terms and conditions. ${vatExempt?'':'Upgrades to food, drink and entertainment are available — speak to your Wedding Coordinator for details.'}
+            <br><br><em>This is just a proposal and does not confirm availability, please contact the team to confirm available dates.</em>
+          </div>
+        </div>
+        <div class="contact-strip">
+          <a href="mailto:weddings@manorbythelake.co.uk">weddings@manorbythelake.co.uk</a> &nbsp;·&nbsp; 01242 245 071 &nbsp;·&nbsp; <a href="https://www.manorbythelake.co.uk">www.manorbythelake.co.uk</a>
+        </div>
+      </div>
+      <div class="proposal-actions">
+        <button class="action-btn pdf" onclick="exportPDF()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Save as PDF
+        </button>
+        <button class="action-btn email" onclick="emailProposal()" title="Send us your proposal">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg>
+          Send us Your Proposal
+        </button>
+      </div>`;
+    out.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  /* ══ PDF — browser print ══ */
+  function exportPDF(){ window.print(); }
+
+  /* ══ GHL CONFIG ══ */
+  const GHL_API_KEY  = 'pit-41de2eb8-3614-4936-b049-370a50383c41';
+  const GHL_LOCATION = '4S4pPrJ7PZsm70KbQsuV';
+  const GHL_BASE     = 'https://services.leadconnectorhq.com';
+
+  /* ══ SEND TO GHL ══ */
+  async function emailProposal(){
+    if(!lastRenderData) return;
+    const d = lastRenderData;
+    if(!d.email){ alert("Please enter the couple's email address."); return; }
+
+    const actionsEl = document.querySelector('.proposal-actions');
+
+    const emailBtn = actionsEl.querySelector('.action-btn.email');
+    const origHTML = emailBtn.innerHTML;
+    emailBtn.disabled = true;
+    emailBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Sending…`;
+    if(!document.getElementById('spin-style')){
+      const s=document.createElement('style');s.id='spin-style';
+      s.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+      document.head.appendChild(s);
+    }
+
+    try {
+      const nameParts = (d.names||'').trim().split(/\s+/);
+      const ampIdx = nameParts.findIndex(p => p === '&' || p === 'and');
+      let firstName, lastName;
+      if(ampIdx > -1){
+        firstName = nameParts.slice(0, ampIdx).join(' ');
+        lastName  = nameParts.slice(ampIdx+1).join(' ');
+      } else {
+        firstName = nameParts[0] || d.names;
+        lastName  = nameParts.slice(1).join(' ') || '';
+      }
+
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){
+        throw new Error('Please enter a valid email address for the couple before sending.');
+      }
+
+      const contactPayload = {
+        locationId: GHL_LOCATION,
+        firstName,
+        lastName,
+        email: d.email,
+        ...(d.phone ? { phone: d.phone } : {}),
+        tags: ['Wedding Proposal', d.collLabel],
+      };
+      console.log('GHL contact payload:', JSON.stringify(contactPayload));
+
+      let contactId;
+      const crRes = await fetch(`${GHL_BASE}/contacts/`, {
+        method: 'POST',
+        headers:{ Authorization:`Bearer ${GHL_API_KEY}`, Version:'2021-07-28', 'Content-Type':'application/json' },
+        body: JSON.stringify(contactPayload)
+      });
+      const crRaw = await crRes.text();
+      console.log('GHL create status:', crRes.status, crRaw);
+      const crData = JSON.parse(crRaw);
+
+      if(crRes.ok){
+        contactId = crData?.contact?.id;
+      } else if(crRes.status === 400 && crData?.meta?.contactId){
+        contactId = crData.meta.contactId;
+        console.log('Using existing contact:', contactId);
+        const upRes = await fetch(`${GHL_BASE}/contacts/${contactId}`, {
+          method: 'PUT',
+          headers:{ Authorization:`Bearer ${GHL_API_KEY}`, Version:'2021-07-28', 'Content-Type':'application/json' },
+          body: JSON.stringify(contactPayload)
+        });
+        console.log('GHL update status:', upRes.status);
+      }
+
+      if(!contactId) throw new Error('Could not create or find contact in GoHighLevel.');
+
+      const eveLbl = d.eveRateLabel || '£20.00';
+      let noteBody = `WEDDING PROPOSAL\n${'═'.repeat(40)}\n`;
+      noteBody += `Collection: ${d.collLabel}\n`;
+      noteBody += `Details: ${d.metaLine}\n`;
+      if(d.phone) noteBody += `Phone: ${d.phone}\n`;
+      noteBody += `\nESTIMATED TOTAL: ${fmt(d.total)} ${d.vatExempt?'(VAT exempt)':'(inc. VAT)'}\n\n`;
+      noteBody += `COST BREAKDOWN\n${'─'.repeat(30)}\n`;
+      noteBody += `${d.packageDesc}: ${fmt(d.packagePrice)}\n`;
+      if(d.exDayCount>0) noteBody += `${d.exDayCount} extra day guest${d.exDayCount>1?'s':''} × ${fmt(d.exDayRate)}: ${fmt(d.exDayCost)}\n`;
+      if(d.eveGuests>0)  noteBody += `${d.eveGuests} evening guest${d.eveGuests>1?'s':''} × ${eveLbl}: ${fmt(d.exEveCost)}\n`;
+      d.extras.forEach(e=>{ noteBody += `${e.label}: ${fmt(e.amount)}\n`; });
+      noteBody += `${'─'.repeat(30)}\nTOTAL: ${fmt(d.total)}\n\n`;
+      noteBody += `WHAT'S INCLUDED\n${d.includes.join('\n')}\n\n`;
+      noteBody += `Generated by Manor by the Lake Proposal Generator`;
+
+      await fetch(`${GHL_BASE}/contacts/${contactId}/notes`, {
+        method: 'POST',
+        headers:{ Authorization:`Bearer ${GHL_API_KEY}`, Version:'2021-07-28', 'Content-Type':'application/json' },
+        body: JSON.stringify({ body: noteBody, userId: contactId })
+      });
+
+      const proposalCard = document.querySelector('.proposal-card');
+      if(proposalCard && window.jspdf){
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+        const W = 210;
+        const margin = 15;
+        const col = W - margin * 2;
+        let y = 0;
+
+        pdf.setFillColor(0, 0, 0);
+        pdf.rect(0, 0, W, 55, 'F');
+
+        pdf.setTextColor(180, 180, 180);
+        pdf.setFontSize(7);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text((d.collLabel || '').toUpperCase(), margin, 14);
+
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFontSize(22);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text(d.names || '', margin, 26);
+
+        pdf.setTextColor(200, 200, 200);
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(d.metaLine || '', margin, 35);
+        if(d.email) pdf.text(d.email + (d.phone ? '  ·  ' + d.phone : ''), margin, 41);
+
+        y = 65;
+
+        pdf.setTextColor(100, 100, 100);
+        pdf.setFontSize(7);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text('ESTIMATED QUOTE', margin, y);
+        y += 7;
+
+        pdf.setTextColor(0, 0, 0);
+        pdf.setFontSize(28);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text(fmt(d.total), margin, y);
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(100,100,100);
+        pdf.text(d.vatExempt ? 'VAT exempt' : 'inc. VAT', margin + pdf.getTextWidth(fmt(d.total)) + 3, y);
+        y += 10;
+
+        pdf.setDrawColor(180,180,180);
+        pdf.line(margin, y, W - margin, y);
+        y += 8;
+
+        pdf.setTextColor(0,0,0);
+        pdf.setFontSize(12);
+        pdf.setFont('helvetica', 'bolditalic');
+        pdf.text("What's included", margin, y);
+        y += 7;
+
+        pdf.setFontSize(8.5);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(30,30,30);
+        const includes = d.includes || [];
+        const half = Math.ceil(includes.length / 2);
+        const colW = (col - 10) / 2;
+        const col1x = margin;
+        const col2x = margin + colW + 10;
+        for(let i = 0; i < half; i++){
+          const left  = includes[i] || '';
+          const right = includes[i + half] || '';
+          const leftLines  = pdf.splitTextToSize('- ' + left,  colW);
+          const rightLines = right ? pdf.splitTextToSize('- ' + right, colW) : [];
+          pdf.text(leftLines,  col1x, y);
+          if(rightLines.length) pdf.text(rightLines, col2x, y);
+          y += Math.max(leftLines.length, rightLines.length) * 5 + 1;
+        }
+        y += 4;
+
+        pdf.setDrawColor(180,180,180);
+        pdf.line(margin, y, W - margin, y);
+        y += 8;
+
+        pdf.setTextColor(0,0,0);
+        pdf.setFontSize(12);
+        pdf.setFont('helvetica', 'bolditalic');
+        pdf.text('Cost breakdown', margin, y);
+        y += 7;
+
+        pdf.setFontSize(7);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(100,100,100);
+        pdf.text('ITEM', margin, y);
+        pdf.text('AMOUNT', W - margin, y, { align:'right' });
+        y += 2;
+        pdf.setDrawColor(150,150,150);
+        pdf.line(margin, y, W - margin, y);
+        y += 5;
+
+        pdf.setFontSize(9);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(0,0,0);
+        const rows = [];
+        rows.push({ label: d.packageDesc, amount: fmt(d.packagePrice) });
+        if(d.exDayCount > 0) rows.push({ label: `${d.exDayCount} additional day guest${d.exDayCount>1?'s':''} × ${fmt(d.exDayRate)}`, amount: fmt(d.exDayCost) });
+        if(d.eveGuests > 0)  rows.push({ label: `${d.eveGuests} additional evening guest${d.eveGuests>1?'s':''} × ${d.eveRateLabel||'£20.00'}`, amount: fmt(d.exEveCost) });
+        (d.extras||[]).forEach(e => rows.push({ label: e.label, amount: fmt(e.amount) }));
+
+        rows.forEach(row => {
+          const lines = pdf.splitTextToSize(row.label, col - 30);
+          pdf.text(lines, margin, y);
+          pdf.text(row.amount, W - margin, y, { align:'right' });
+          y += lines.length * 5 + 2;
+          pdf.setDrawColor(220,220,220);
+          pdf.line(margin, y - 1, W - margin, y - 1);
+        });
+
+        y += 2;
+        pdf.setDrawColor(0,0,0);
+        pdf.line(margin, y - 1, W - margin, y - 1);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(10);
+        pdf.text('Estimated Total', margin, y + 5);
+        pdf.setFontSize(13);
+        pdf.text(fmt(d.total), W - margin, y + 5, { align:'right' });
+        y += 14;
+
+        pdf.setFillColor(240,240,240);
+        pdf.roundedRect(margin, y, col, 28, 2, 2, 'F');
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(8.5);
+        pdf.setTextColor(0,0,0);
+        const noteText = `To secure your date, a non-refundable reservation payment of £500 is required. ${d.vatExempt?'Dry hire pricing is VAT exempt.':'All prices are inclusive of VAT.'} Subject to our standard terms and conditions.`;
+        const noteLines = pdf.splitTextToSize(noteText, col - 10);
+        pdf.text(noteLines, margin + 5, y + 7);
+        pdf.setFont('helvetica', 'italic');
+        pdf.setTextColor(80,80,80);
+        pdf.text('This is just a proposal and does not confirm availability.', margin + 5, y + 22);
+        y += 34;
+
+        pdf.setFillColor(0,0,0);
+        pdf.rect(0, y, W, 18, 'F');
+        pdf.setTextColor(200,200,200);
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text('weddings@manorbythelake.co.uk  ·  01242 245 071  ·  www.manorbythelake.co.uk', W/2, y + 10, { align:'center' });
+
+        const pdfBlob = new Blob([pdf.output('arraybuffer')], { type: 'application/pdf' });
+
+        const fileId   = crypto.randomUUID();
+        const fieldKey = `3hh92SafgMHRorJmaY3Y_${fileId}`;
+        const fileName = `Proposal_${d.names.replace(/[^a-z0-9]/gi,'_')}.pdf`;
+
+        const formData = new FormData();
+        formData.append(fieldKey, pdfBlob, fileName);
+
+        const uploadRes = await fetch(
+          `${GHL_BASE}/forms/upload-custom-files?locationId=${GHL_LOCATION}&contactId=${contactId}`,
+          {
+            method: 'POST',
+            headers:{ Authorization:`Bearer ${GHL_API_KEY}`, Version:'2021-04-15' },
+            body: formData
+          }
+        );
+
+        const uploadText = await uploadRes.text();
+        console.log('GHL PDF upload status:', uploadRes.status);
+        console.log('GHL PDF upload response:', uploadText);
+
+        if(!uploadRes.ok){
+          throw new Error(`PDF upload failed (${uploadRes.status}): ${uploadText}`);
+        }
+      } else {
+        console.warn('jsPDF not ready - PDF skipped');
+      }
+
+      actionsEl.innerHTML=`<div style="width:100%;background:var(--parchment);border:1px solid var(--gold);border-left:4px solid var(--gold);border-radius:3px;padding:1.25rem 1.5rem;display:flex;align-items:center;gap:1rem;animation:fadeUp 0.4s ease both;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg>
+        <span style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-style:italic;color:var(--forest);">We have received your proposal and shall get back to you shortly.</span>
+      </div>`;
+
+    } catch(err){
+      console.error('GHL error:', err);
+      emailBtn.disabled = false;
+      emailBtn.innerHTML = origHTML;
+      alert('There was a problem sending to GoHighLevel: ' + err.message);
+    }
+  }
+
+  // Init
+  refreshIntimateNote();
+  updateHints();
+  document.getElementById('field-manor-accomm').style.display='';
+  updateAccommField();
+</script>
+</body>
+</html>
